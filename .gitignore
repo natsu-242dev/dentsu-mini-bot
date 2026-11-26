@@ -5,3 +5,6 @@ auth_info/
 !.env.example
 *.log
 .DS_Store
+
+# réglages persistants créés au runtime
+bot-language.json

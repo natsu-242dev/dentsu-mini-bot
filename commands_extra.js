@@ -213,11 +213,42 @@ reg("unblock", async (ctx) => {
   catch (e) { await ctx.reply({ text: `❌ ${e.message}` }); }
 }, "OWNER", "Unblock");
 
-// `self` / `public` : plus de bascule de mode. Le bot est PUBLIC en
-// permanence ; ces commandes confirment simplement l'état.
-reg(["self", "public"], (ctx) => {
-  ctx.reply({ text: "🌍 Ce bot est *PUBLIC* : tout le monde peut l'utiliser." });
-}, "OWNER", "État du mode (toujours public)");
+// ── MODE SELF / PUBLIC (réel, réservé au propriétaire) ─────────
+// `self`  : seul le compte jumelé utilise le bot.
+// `public`: tout le monde (valeur par défaut).
+// Le choix persiste après un redémarrage (lib/i18n.js, saveMode).
+const i18n = require("./lib/i18n");
+reg(["self"], (ctx) => {
+  if (!ctx.isOwner) return ctx.reply({ text: i18n.t("mode.ownerOnly") });
+  state.setSelfMode(true);
+  i18n.saveMode(true);
+  ctx.reply({ text: i18n.t("mode.self") });
+}, "OWNER", "Restreindre le bot à moi");
+
+reg(["public"], (ctx) => {
+  if (!ctx.isOwner) return ctx.reply({ text: i18n.t("mode.ownerOnly") });
+  state.setSelfMode(false);
+  i18n.saveMode(false);
+  ctx.reply({ text: i18n.t("mode.public") });
+}, "OWNER", "Ouvrir le bot à tout le monde");
+
+// ── LANGUE : `.lang fr` / `.lang en` (persistant) ──────────────
+reg(["lang", "language"], (ctx) => {
+  // Seule la personne jumelée au bot peut changer la langue : sinon
+  // n'importe quel utilisateur public la changerait pour tout le monde.
+  if (!ctx.isOwner) return ctx.reply({ text: i18n.t("lang.ownerOnly") });
+  const wanted = (ctx.args[0] || "").trim();
+  const current = i18n.getLang();
+  if (!wanted) {
+    return ctx.reply({
+      text: i18n.t("lang.usage") + "\n" + (current === "fr" ? "🇫🇷" : "🇬🇧"),
+    });
+  }
+  const value = i18n.normalize(wanted);
+  if (!value) return ctx.reply({ text: i18n.t("lang.bad") });
+  i18n.setLang(value);
+  ctx.reply({ text: i18n.t("lang.changed") });
+}, "TOOL", "Language fr/en");
 
 reg("speed", async (ctx) => {
   const t = Date.now();
@@ -1417,5 +1448,195 @@ for (const command of Object.keys(BUG_PROFILES)) {
     `BUG MENU ${command} (${profile.count} envois, ${profile.theme})`,
   );
 }
+
+
+// ════════════════════════════════════════════════════════════════
+// 🆕 COMMANDES AJOUTÉES
+// ════════════════════════════════════════════════════════════════
+
+// ── Toggles de groupe génériques ──────────────────────────────
+function groupToggle(ctx, { label, isOn, set }) {
+  if (!ctx.isGroup) return ctx.reply({ text: i18n.t("group.only") });
+  if (!requireGroupAdmin(ctx)) return;
+  const sub = (ctx.args[0] || "").toLowerCase();
+  if (["on", "1", "true", "enable"].includes(sub)) {
+    set(ctx.jid, true);
+    return ctx.reply({ text: i18n.t("toggle.on", { label }) });
+  }
+  if (["off", "0", "false", "disable"].includes(sub)) {
+    set(ctx.jid, false);
+    return ctx.reply({ text: i18n.t("toggle.off", { label }) });
+  }
+  return ctx.reply({
+    text: i18n.t("toggle.usage", {
+      prefix: ctx.prefix,
+      cmd: ctx.command || label.toLowerCase(),
+      state: isOn(ctx.jid) ? i18n.t("on") : i18n.t("off"),
+    }),
+  });
+}
+
+reg(["antibot"], (ctx) => groupToggle(ctx, {
+  label: "AntiBot",
+  isOn: state.isAntibotOn,
+  set: state.setAntibot,
+}), "GROUP", "Remove bot accounts");
+
+reg(["antitag"], (ctx) => groupToggle(ctx, {
+  label: "AntiTag",
+  isOn: state.isAntitagOn,
+  set: state.setAntitag,
+}), "GROUP", "Block mass mentions");
+
+reg(["antidelete"], (ctx) => groupToggle(ctx, {
+  label: "AntiDelete",
+  isOn: state.isAntideleteOn,
+  set: state.setAntidelete,
+}), "GROUP", "Restore deleted messages");
+
+reg(["antidemote"], (ctx) => groupToggle(ctx, {
+  label: "AntiDemote",
+  isOn: state.isAntidemoteOn,
+  set: state.setAntidemote,
+}), "GROUP", "Protect admins from demotion");
+
+// ── Fun ───────────────────────────────────────────────────────
+const BLAGUES_FR = [
+  "Pourquoi les poissons n'aiment pas jouer au tennis ? Parce qu'ils ont peur du filet.",
+  "Qu'est-ce qu'un crocodile qui surveille une plage ? Un garde-côte.",
+  "Comment appelle-t-on un boomerang qui ne revient pas ? Un bout de bois.",
+  "Pourquoi l'ordinateur a-t-il pris froid ? Il a laissé ses fenêtres ouvertes.",
+  "Que dit un mur à un autre mur ? On se retrouve au coin.",
+  "Pourquoi les squelettes ne se battent jamais ? Ils n'ont pas les tripes.",
+];
+const JOKES_EN = [
+  "Why don't skeletons fight each other? They don't have the guts.",
+  "Why did the computer go to the doctor? It caught a virus.",
+  "I told my Wi-Fi we needed to talk. Now we have no connection.",
+  "Why do fish avoid tennis? They fear the net.",
+  "What do you call a fake noodle? An impasta.",
+];
+
+reg(["blague", "joke2"], async (ctx) => {
+  const list = i18n.getLang() === "en" ? JOKES_EN : BLAGUES_FR;
+  const text = list[Math.floor(Math.random() * list.length)];
+  await ctx.reply({ text: `😂 *${i18n.getLang() === "en" ? "Joke" : "Blague"}*\n\n${text}` });
+}, "ADVER", "Random joke");
+
+reg(["compliment"], async (ctx) => {
+  const target = ctx.m?.key?.participant || ctx.jid;
+  const num = String(target).split("@")[0];
+  const fr = [
+    "tu es la personne que tout le monde a envie de garder.",
+    "ton énergie change une pièce entière.",
+    "tu es plus fort(e) que tu ne le penses.",
+    "ta gentillesse ne passe jamais inaperçue.",
+  ];
+  const en = [
+    "you are the kind of person everyone wants to keep around.",
+    "your energy changes a whole room.",
+    "you are stronger than you think.",
+    "your kindness never goes unnoticed.",
+  ];
+  const list = i18n.getLang() === "en" ? en : fr;
+  const text = list[Math.floor(Math.random() * list.length)];
+  await ctx.reply({
+    text: `💐 @${num}, ${text}`,
+    mentions: [target],
+  });
+}, "LOVE", "Compliment someone");
+
+// ── Wallpapers haute résolution ───────────────────────────────
+reg(["wallpapers", "wallpaper2"], async (ctx) => {
+  const query = (ctx.text || "").trim();
+  if (!query) return ctx.reply({ text: `❌ Usage : ${ctx.prefix}wallpapers <theme>` });
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(`${query} wallpaper 4k, ultra detailed, trendy`)}?width=1080&height=1920&nologo=true`;
+  await sendImg(ctx, url, `🖼 *${query}* — 4K wallpaper`);
+}, "EPHOTO", "4K wallpaper");
+
+// ── Sticker ⇄ photo ──────────────────────────────────────────
+function quotedMedia(ctx) {
+  const info = ctx.m?.message?.extendedTextMessage?.contextInfo;
+  let content = info?.quotedMessage;
+  for (let depth = 0; depth < 8 && content; depth += 1) {
+    const wrapper = ["ephemeralMessage", "viewOnceMessage", "viewOnceMessageV2",
+      "viewOnceMessageV2Extension", "documentWithCaptionMessage"]
+      .find((key) => content[key]?.message);
+    if (!wrapper) break;
+    content = content[wrapper].message;
+  }
+  return { info, content };
+}
+
+reg(["photo", "tophoto", "img"], async (ctx) => {
+  const { info, content } = quotedMedia(ctx);
+  const sticker = content?.stickerMessage;
+  if (!sticker) return ctx.reply({ text: i18n.t("noSticker", { prefix: ctx.prefix, cmd: "photo" }) });
+  try {
+    const { downloadMediaMessage } = require("@whiskeysockets/baileys");
+    const quoted = {
+      key: { remoteJid: info?.remoteJid || ctx.jid, id: info?.stanzaId, fromMe: false },
+      message: info.quotedMessage,
+    };
+    const buffer = await downloadMediaMessage(quoted, "buffer", {}, {
+      logger: ctx.natsu.logger,
+      reuploadRequest: (message) => ctx.natsu.updateMediaMessage(message),
+    });
+    // Conversion webp -> png via sharp (déjà utilisé par les stickers).
+    let image = buffer;
+    try {
+      const sharp = require("sharp");
+      image = await sharp(buffer).png().toBuffer();
+    } catch (error) {
+      console.warn("photo: conversion sharp impossible —", error.message);
+    }
+    await ctx.natsu.sendMessage(ctx.jid, {
+      image,
+      mimetype: "image/png",
+      caption: i18n.t("photo.done"),
+    }, { quoted: ctx.m });
+  } catch (error) {
+    await ctx.reply({ text: i18n.t("generic.error", { error: error.message }) });
+  }
+}, "STICKER", "Sticker to photo");
+
+reg(["stiker", "sticker2"], async (ctx) => {
+  const { info, content } = quotedMedia(ctx);
+  const media = content?.imageMessage || content?.videoMessage ||
+    ctx.m?.message?.imageMessage || ctx.m?.message?.videoMessage;
+  if (!media) return ctx.reply({ text: i18n.t("noImage", { prefix: ctx.prefix, cmd: "stiker" }) });
+  if (media.viewOnce) {
+    return ctx.reply({ text: "🔒 View-once media cannot be converted. Ask for a normal resend." });
+  }
+  try {
+    const { downloadMediaMessage } = require("@whiskeysockets/baileys");
+    const source = info?.quotedMessage
+      ? { key: { remoteJid: info?.remoteJid || ctx.jid, id: info?.stanzaId, fromMe: false }, message: info.quotedMessage }
+      : ctx.m;
+    const buffer = await downloadMediaMessage(source, "buffer", {}, {
+      logger: ctx.natsu.logger,
+      reuploadRequest: (message) => ctx.natsu.updateMediaMessage(message),
+    });
+    const { Sticker, StickerTypes } = require("wa-sticker-formatter");
+    const sticker = new Sticker(buffer, {
+      pack: "DENTSU MINI BOT",
+      author: "NatsuTech's",
+      type: StickerTypes.FULL,
+      quality: 80,
+    });
+    const webp = await sticker.toBuffer();
+    await ctx.natsu.sendMessage(ctx.jid, { sticker: webp }, { quoted: ctx.m });
+  } catch (error) {
+    await ctx.reply({ text: i18n.t("generic.error", { error: error.message }) });
+  }
+}, "STICKER", "Photo to sticker");
+
+// ── Text maker ───────────────────────────────────────────────
+reg(["textmaker", "maketext"], async (ctx) => {
+  const text = (ctx.text || "").trim();
+  if (!text) return ctx.reply({ text: i18n.t("textmaker.usage", { prefix: ctx.prefix }) });
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(text)}?width=800&height=400&nologo=true`;
+  await sendImg(ctx, url, `✍️ ${text}`);
+}, "EPHOTO", "Text to image");
 
 module.exports = { PREMIUM_TEXT, PREMIUM_LINK };
