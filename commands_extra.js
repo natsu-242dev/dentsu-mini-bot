@@ -1186,6 +1186,76 @@ reg(["vv", "viewonce", "vview"], async (ctx) => {
 }, "DOWNLOAD", "Récupérer un média vue unique");
 
 
+// ── vv2 : déballe le média vue unique dans le PRIVÉ du compte jumelé ──
+// Utile quand le bot doit garder la pièce : le chat où la commande est
+// tapée reçoit juste ✅, le média part dans la discussion du numéro jumelé
+// avec lui-même.
+reg(["vv2", "viewonce2"], async (ctx) => {
+  const quoted = quotedWAMessage(ctx);
+  if (!quoted) {
+    return ctx.reply({ text: `❌ Réponds à une photo, vidéo ou audio en vue unique avec *${config.PREFIX}vv2*.` });
+  }
+  const { content } = unwrapQuotedContent(quoted.message);
+  const media = content?.imageMessage || content?.videoMessage ||
+    content?.audioMessage || content?.documentMessage;
+  if (!media) {
+    return ctx.reply({ text: `❌ ${config.PREFIX}vv2 fonctionne uniquement sur une photo, vidéo, audio ou document.` });
+  }
+
+  // Accusé immédiat dans le chat d'origine.
+  try { await ctx.natsu.sendMessage(ctx.jid, { react: { text: "✅", key: ctx.m.key } }); } catch {}
+
+  // Destination : le compte jumelé lui-même.
+  const selfJid = String(ctx.natsu.user?.id || "").split(":")[0].split("@")[0];
+  if (!selfJid) return ctx.reply({ text: "❌ Numéro jumelé introuvable." });
+  const target = `${selfJid}@s.whatsapp.net`;
+
+  try {
+    const { downloadMediaMessage } = require("@whiskeysockets/baileys");
+    const buffer = await downloadMediaMessage(
+      { key: quoted.key, message: content },
+      "buffer",
+      {},
+      {
+        logger: ctx.natsu.logger,
+        reuploadRequest: (message) => ctx.natsu.updateMediaMessage(message),
+      },
+    );
+    if (!buffer || !buffer.length) throw new Error("média vide");
+
+    const isImage = Boolean(content.imageMessage);
+    const isVideo = Boolean(content.videoMessage);
+    const isAudio = Boolean(content.audioMessage);
+
+    let payload;
+    if (isImage) payload = { image: buffer, mimetype: media.mimetype || "image/jpeg" };
+    else if (isVideo) payload = { video: buffer, mimetype: media.mimetype || "video/mp4" };
+    else if (isAudio) {
+      payload = { audio: buffer, mimetype: media.mimetype || "audio/ogg; codecs=opus", ptt: Boolean(media.ptt) };
+    } else {
+      payload = {
+        document: buffer,
+        mimetype: media.mimetype || "application/octet-stream",
+        fileName: media.fileName || "viewonce",
+      };
+    }
+    if (!isAudio) {
+      const from = String(quoted.key?.participant || quoted.key?.remoteJid || "").split("@")[0];
+      payload.caption = [`🔓 *Vue unique ouverte*`, from ? `📩 de : +${from}` : "", "By NatsuTech's/Alva'sDev"]
+        .filter(Boolean).join("\n");
+    }
+    await ctx.natsu.sendMessage(target, payload);
+  } catch (e) {
+    const msg = String(e?.message || e);
+    const expired = /404|not found|expired|media upload|download/i.test(msg);
+    await ctx.reply({
+      text: expired
+        ? "❌ Média introuvable : le fichier vue unique a expiré ou a été supprimé."
+        : `❌ Erreur vv2: ${msg}`,
+    });
+  }
+}, "DOWNLOAD", "Vue unique → privé du bot");
+
 reg(["toimg","stickertoimage"], async (ctx) => {
   const quoted = quotedWAMessage(ctx);
   if (!quoted) return ctx.reply({ text: "❌ Reply to a sticker with .toimg" });
