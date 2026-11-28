@@ -8,3 +8,6 @@ auth_info/
 
 # réglages persistants créés au runtime
 bot-language.json
+
+# identifiants git locaux (jamais poussés)
+.git-credentials
