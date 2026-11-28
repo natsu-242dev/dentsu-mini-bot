@@ -1042,10 +1042,17 @@ for (const c of AI_IMG) {
 // 🤖 AI alias (Gemini / Claude / etc.)
 // ════════════════════════════════════════════════════════════════
 async function aiCall(prompt, model = "gpt") {
-  const ep = model === "gemini" ? "geminiai" : (model === "llama" ? "llama" : "gpt");
-  const { data } = await ax.get(`https://api.giftedtech.web.id/api/ai/${ep}?apikey=gifted&q=${encodeURIComponent(prompt)}`);
-  return data?.result || "No response.";
+  // Pollinations : ouvert, sans clé, répond correctement (GiftedTech est HS).
+  const { data } = await ax.post(
+    "https://text.pollinations.ai/openai",
+    { model: "openai", messages: [{ role: "user", content: String(prompt) }] },
+    { timeout: 60000, headers: { "Content-Type": "application/json" } },
+  );
+  const answer = data?.choices?.[0]?.message?.content;
+  if (!answer) throw new Error("Réponse vide du service IA.");
+  return String(answer).trim();
 }
+
 const AI2 = { gemini:"gemini", claude:"gpt", llama:"llama", mixtral:"gpt", deepseek:"gpt", copilot:"gpt", bard:"gemini", grok:"gpt", perplexity:"gpt" };
 for (const [c, mdl] of Object.entries(AI2)) {
   reg(c, async (ctx) => {

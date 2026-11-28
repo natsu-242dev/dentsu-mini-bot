@@ -11,3 +11,6 @@ bot-language.json
 
 # identifiants git locaux (jamais poussés)
 .git-credentials
+
+# binaire yt-dlp téléchargé au runtime
+bin/

@@ -77,32 +77,19 @@ async function sendAud(ctx, url) {
 // 🤖 AI MENU  — API: https://chateverywhere.app/api/chat/ (POST GPT-4)
 //    Récupéré depuis case.js (case 'ai' / 'openai' / 'gpt4' / 'xxai')
 // ════════════════════════════════════════════════════════════════
+// IA : Pollinations (ouvert, sans clé). Chateverywhere et GiftedTech
+// renvoyaient 404 / « The first argument must be of type string ».
 async function askGPT(prompt) {
   const { data } = await axiosInstance.post(
-    "https://chateverywhere.app/api/chat/",
-    {
-      model: {
-        id: "gpt-4",
-        name: "GPT-4",
-        maxLength: 32000,
-        tokenLimit: 8000,
-        completionTokenLimit: 5000,
-        deploymentName: "gpt-4",
-      },
-      messages: [{ pluginId: null, content: prompt, role: "user" }],
-      prompt: prompt,
-      temperature: 0.5,
-    },
-    {
-      headers: {
-        Accept: "*/*",
-        "User-Agent":
-          "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
-      },
-    },
+    "https://text.pollinations.ai/openai",
+    { model: "openai", messages: [{ role: "user", content: String(prompt) }] },
+    { timeout: 60000, headers: { "Content-Type": "application/json" } },
   );
-  return typeof data === "string" ? data : JSON.stringify(data);
+  const answer = data?.choices?.[0]?.message?.content;
+  if (!answer) throw new Error("Réponse vide du service IA.");
+  return String(answer).trim();
 }
+
 const AI_CMDS = ["ai", "gpt", "gpt4", "openai", "xxai", "chatgpt", "bot", "ask", "natsu"];
 for (const c of AI_CMDS) {
   reg(c, async (ctx) => {
@@ -221,22 +208,33 @@ function nexrayErrorMessage(error) {
   return providerMessage || "Échec de la requête NexRay.";
 }
 
+// Téléchargement YouTube via yt-dlp (aucune API tierce, donc pas de
+// « NexRay 500 » ni « Received null » quand les services publics tombent).
 async function handleYouTubeAudio(ctx) {
   const input = String(ctx.text || "").trim();
   if (!input) return ctx.reply({ text: "❌ Envoie un titre ou un lien YouTube après play/song/ytmp3." });
   try {
-    const video = await resolveYouTubeVideo(input);
-    await ctx.reply({ text: "🎵 *" + video.title + "*\n🔗 " + video.url + "\n\n⏳ Préparation de l’audio…" });
-    const { data } = await axiosInstance.get(NEXRAY_API_BASE + "/downloader/savetube", {
-      params: { url: video.url }, timeout: 90000,
+    const { downloadAudio } = require("./lib/ytdlp");
+    const audio = await downloadAudio(input, { maxMb: 64 });
+    await ctx.natsu.sendMessage(
+      ctx.jid,
+      {
+        audio: audio.buffer,
+        mimetype: audio.fileName.endsWith(".mp3") ? "audio/mpeg" : "audio/mp4",
+        fileName: audio.fileName,
+        ptt: false,
+        contextInfo: config.contextInfo,
+      },
+      { quoted: ctx.m },
+    );
+    const mins = Math.floor((audio.duration || 0) / 60);
+    const secs = String((audio.duration || 0) % 60).padStart(2, "0");
+    await ctx.reply({
+      text: `🎵 *${audio.title}*\n⏱ ${mins}:${secs} · ${(audio.buffer.length / 1048576).toFixed(1)} Mo`,
     });
-    if (data?.status === false) throw new Error(data.error || "NexRay n’a pas pu télécharger cet audio.");
-    const audioUrl = data?.result?.url || data?.result?.download_url || data?.result?.audio_url;
-    if (!audioUrl || !/^https?:\/\//i.test(audioUrl)) throw new Error("NexRay n’a pas fourni de lien audio valide.");
-    await sendAud(ctx, audioUrl);
   } catch (error) {
-    console.error("NexRay play/song error:", error.message);
-    await ctx.reply({ text: "❌ " + nexrayErrorMessage(error) });
+    console.error("play/song error:", error.message);
+    await ctx.reply({ text: `❌ ${error.message}` });
   }
 }
 
@@ -259,11 +257,11 @@ reg(["tt", "tiktok"], async (ctx) => {
   }
 }, "DOWNLOAD", "TikTok");
 
-// • aiimg — API: https://api.siputzx.my.id/api/ai/flux?prompt=...
+// • aiimg — génération d'image via Pollinations (sans clé, sans quota).
 reg("aiimg", async (ctx) => {
   const prompt = ctx.text;
   if (!prompt) return ctx.reply({ text: `❌ Exemple : ${config.PREFIX}aiimg cyber cat neon` });
-  const apiUrl = `https://api.siputzx.my.id/api/ai/flux?prompt=${encodeURIComponent(prompt)}`;
+  const apiUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=1024&height=1024&nologo=true`;
   try {
     await sendImg(ctx, apiUrl, `🖼 ${prompt}`);
   } catch (e) {
@@ -290,19 +288,20 @@ reg(["fb", "facebook"], async (ctx) => {
 // ── Mes propres APIs pour le reste ────────────────────────────
 // YouTube vidéo
 reg(["ytmp4", "video"], async (ctx) => {
-  if (!ctx.text) return ctx.reply({ text: `❌ Exemple — video <nom ou url>` });
+  if (!ctx.text) return ctx.reply({ text: "❌ Exemple — video <nom ou url>" });
   try {
-    let yt = ctx.text;
-    if (!/youtu/.test(yt)) {
-      const info = await ytSearchFirst(yt);
-      yt = `https://www.youtube.com/watch?v=${info.videoId}`;
-    }
-    const { data } = await axiosInstance.get(
-      `https://api.giftedtech.web.id/api/download/ytmp4?apikey=gifted&url=${encodeURIComponent(yt)}`,
+    const { downloadVideo } = require("./lib/ytdlp");
+    const video = await downloadVideo(ctx.text, { maxMb: 60 });
+    await ctx.natsu.sendMessage(
+      ctx.jid,
+      {
+        video: video.buffer,
+        mimetype: "video/mp4",
+        caption: `🎬 *${video.title}*`,
+        contextInfo: config.contextInfo,
+      },
+      { quoted: ctx.m },
     );
-    const u = data?.result?.download_url || data?.result?.url;
-    if (!u) throw new Error("Video not found");
-    await sendVid(ctx, u, "🎬 YouTube");
   } catch (e) { await ctx.reply({ text: `❌ ${e.message}` }); }
 }, "DOWNLOAD", "YouTube video");
 
@@ -391,14 +390,17 @@ reg("mediafire", async (ctx) => {
 }, "DOWNLOAD", "MediaFire");
 
 reg("spotify", async (ctx) => {
-  if (!ctx.text) return ctx.reply({ text: `❌ Exemple : ${config.PREFIX}spotify <nom>` });
+  if (!ctx.text) return ctx.reply({ text: `❌ Exemple : ${config.PREFIX}spotify <nom du titre>` });
   try {
-    const { data } = await axiosInstance.get(
-      `https://api.bk9.dev/download/spotify?q=${encodeURIComponent(ctx.text)}`,
+    const { downloadAudio } = require("./lib/ytdlp");
+    const audio = await downloadAudio(ctx.text, { maxMb: 64 });
+    await ctx.natsu.sendMessage(
+      ctx.jid,
+      { audio: audio.buffer, mimetype: "audio/mp4", fileName: audio.fileName,
+        ptt: false, contextInfo: config.contextInfo },
+      { quoted: ctx.m },
     );
-    const u = data?.BK9?.download_url || data?.BK9?.url;
-    if (!u) throw new Error("Audio introuvable");
-    await sendAud(ctx, u);
+    await ctx.reply({ text: `🎧 *${audio.title}*` });
   } catch (e) { await ctx.reply({ text: `❌ ${e.message}` }); }
 }, "DOWNLOAD", "Spotify");
 
@@ -419,14 +421,26 @@ reg("movie", async (ctx) => {
 reg(["yts", "ytsearch"], async (ctx) => {
   if (!ctx.text) return ctx.reply({ text: `❌ Exemple : ${config.PREFIX}yts despacito` });
   try {
-    const { data } = await axiosInstance.get(
-      `https://api.bk9.dev/search/yts?q=${encodeURIComponent(ctx.text)}`,
-    );
-    const list = (data?.BK9 || []).slice(0, 6);
-    if (!list.length) throw new Error("No results");
-    const out = list.map((v, i) =>
-      `${i + 1}. *${v.title}*\n   ⏱ ${v.timestamp || ""}  👤 ${v.author?.name || ""}\n   🔗 ${v.url}`,
-    ).join("\n\n");
+    const { data } = await axiosInstance.get(NEXRAY_API_BASE + "/search/youtube", {
+      params: { q: ctx.text }, timeout: 25000,
+    });
+    const list = Array.isArray(data?.result) ? data.result.slice(0, 6) : [];
+    if (!list.length) throw new Error("Aucun résultat.");
+    const out = list.map((v, i) => {
+      const id = extractYouTubeVideoId(v.id || v.videoId || v.url);
+      // NexRay renvoie "3:11" dans duration et les secondes dans seconds.
+      let dur = "";
+      if (typeof v.duration === "string") dur = v.duration;
+      else if (Number(v.seconds) > 0) {
+        const sec = Math.round(Number(v.seconds));
+        dur = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+      } else if (Number(v.duration) > 0) {
+        const sec = Math.round(Number(v.duration));
+        dur = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
+      }
+      const views = v.views ? `  👁 ${v.views}` : "";
+      return `${i + 1}. *${v.title || "Sans titre"}*\n   ⏱ ${dur}  👤 ${v.channel || v.author?.name || ""}${views}\n   🔗 https://youtu.be/${id}`;
+    }).join("\n\n");
     await ctx.reply({ text: `🔎 *YT Search* : ${ctx.text}\n\n${out}` });
   } catch (e) { await ctx.reply({ text: `❌ ${e.message}` }); }
 }, "DOWNLOAD", "YT search");
