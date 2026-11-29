@@ -31,3 +31,14 @@
   sans effet (le « fake »). On vérifie maintenant le statut ET l'état admin
   après coup, et on signale les échecs (clé i18n `antidemote.failed`).
 - Rappel : le bot doit être ADMIN du groupe, sinon rien n'est possible.
+
+## 2026-11-29 (4) — notification de jumelage
+- Symptôme : plus de notification WhatsApp « saisir le code de jumelage »,
+  alors que le code fonctionne en saisie manuelle.
+- Cause : `requestPairingCode` était appelé plusieurs fois (code fixe, variante
+  U/O/I, puis code aléatoire). Chaque appel remplace le précédent côté serveur
+  et WhatsApp n'affiche qu'une notification pour la dernière demande.
+- Correctif (`lib/whatsapp.js`) : un SEUL appel, après ouverture réelle du
+  socket (`natsu.ws.isOpen`), avec `config.PAIRING_CODE` s'il fait 8 car.
+  Aucune retentative automatique (elle réinitialiserait la notification).
+- Le code fixe contenant U/O/I est accepté par WhatsApp (testé : DENTSU11).
