@@ -102,3 +102,19 @@
   Le bot ne touche plus jamais à la photo du compte connecté.
 - Vérifié avec un faux socket : connexion « open » → 0 appel à
   `updateProfilePicture`. La commande `.setpp` (volontaire) reste disponible.
+
+## 2026-11-29 (9) — vv / vv2 : le média cité n'a pas d'URL
+- Cause réelle : WhatsApp ne recopie PAS `url` / `directPath` dans
+  `contextInfo.quotedMessage`. Seul `mediaKey` + l'identifiant (`stanzaId`)
+  arrivent → Baileys lève « No valid media URL or directPath present ».
+- Correctif : `cacheViewOnce` / `getViewOnce` (lib/state.js) mémorisent le
+  média VUE UNIQUE dès son arrivée (url, directPath, mediaKey, type),
+  clé = identifiant du message, TTL 1 h, plafond 500 entrées.
+- `resolveViewOnceMedia` (commands_extra.js) fusionne citation (légende,
+  mimetype) + cache (les 3 champs téléchargeables uniquement) et vérifie
+  que la conversation correspond. `downloadViewOnce` n'essaie plus que le
+  média résolu puis le message brut.
+- Message d'erreur explicite quand le média n'a jamais été vu par le bot.
+- Vérifié en simulation complète (socket factice + `messages.upsert`) :
+  vue unique reçue → `.vv` renvoie la photo avec sa légende ; `.vv2` réagit ✅
+  et envoie la vidéo dans le privé du numéro jumelé ; photo normale citée OK.

@@ -87,24 +87,54 @@ function unwrapQuotedContent(message) {
 }
 
 /**
- * Télécharge un média « vue unique » en essayant plusieurs formes.
- * Selon l'appareil de l'expéditeur, le média arrive encapsulé
- * (viewOnceMessage / V2 / V2Extension) ou parfois à plat : on tente le
- * contenu déballé, puis le message original. Ça évite les échecs alors que
- * le fichier est encore disponible.
+ * Retrouve le média d'une vue unique citée.
+ *
+ * WhatsApp ne recopie PAS `url` / `directPath` dans le message cité
+ * (`contextInfo.quotedMessage`) : seul l'identifiant du message d'origine est
+ * présent. On combine donc :
+ *   1. le média d'origine gardé en cache à la réception (url + directPath),
+ *   2. le média cité (légende, mimetype, nom de fichier).
+ * Sans cache (bot redémarré, média expiré), on tente quand même la citation.
  */
-async function downloadViewOnce(ctx, quoted, content) {
+function resolveViewOnceMedia(ctx, quoted) {
+  const { content } = unwrapQuotedContent(quoted.message);
+  const stateMod = require("./lib/state");
+  // Le cache est indexé par identifiant de message : on vérifie aussi la
+  // conversation pour ne jamais réutiliser le média d'un autre chat.
+  const cachedRaw = stateMod.getViewOnce(quoted.key?.id);
+  const cachedJid = String(cachedRaw?.jid || "");
+  const quotedJid = String(quoted.key?.remoteJid || "");
+  const cached = cachedRaw && (!cachedJid || !quotedJid || cachedJid === quotedJid) ? cachedRaw : null;
+  const MEDIA_KEYS = ["imageMessage", "videoMessage", "audioMessage", "documentMessage"];
+  const quotedKey = MEDIA_KEYS.find((key) => content?.[key]);
+  const cachedKey = cached?.type && MEDIA_KEYS.includes(cached.type) ? cached.type : null;
+  const type = quotedKey || cachedKey;
+  if (!type) return { content, media: null, type: null, cached };
+  const fromQuote = content?.[type] || {};
+  const fromCache = cachedKey === type ? cached.media || {} : {};
+  // La citation apporte la légende et le mimetype ; les seuls champs qui
+  // permettent réellement le téléchargement (url, directPath, mediaKey)
+  // viennent du message d'origine gardé en cache.
+  const media = { ...fromCache, ...fromQuote };
+  for (const key of ["url", "directPath", "mediaKey"]) {
+    if (fromCache[key]) media[key] = fromCache[key];
+    else delete media[key];
+  }
+  return { content, media, type, cached, cachedMedia: fromCache };
+}
+
+async function downloadViewOnce(ctx, quoted, media, type) {
   const { downloadMediaMessage } = require("@whiskeysockets/baileys");
   const ctxOpts = {
     logger: ctx.natsu.logger,
     reuploadRequest: (message) => ctx.natsu.updateMediaMessage(message),
   };
-  const attempts = [
-    { key: quoted.key, message: content },
-    { key: quoted.key, message: quoted.message },
-  ];
+  const candidates = [];
+  if (media && type) candidates.push({ key: quoted.key, message: { [type]: media } });
+  candidates.push({ key: quoted.key, message: quoted.message });
+
   let lastError;
-  for (const target of attempts) {
+  for (const target of candidates) {
     try {
       const buffer = await downloadMediaMessage(target, "buffer", {}, ctxOpts);
       if (buffer && buffer.length) return buffer;
@@ -1197,24 +1227,20 @@ reg(["vv", "viewonce", "vview"], async (ctx) => {
   const quoted = quotedWAMessage(ctx);
   if (!quoted) return ctx.reply({ text: `❌ Réponds à une photo, vidéo ou audio en vue unique avec *${config.PREFIX}vv*.` });
 
-  // Déballe viewOnceMessage / V2 / V2Extension / éphémère / document avec légende.
-  const { content } = unwrapQuotedContent(quoted.message);
-  const media = content?.imageMessage || content?.videoMessage ||
-    content?.audioMessage || content?.documentMessage;
-  if (!media) {
+  // Le média d'origine vient du cache (le message cité n'a pas url/directPath).
+  const { type, media, cachedMedia } = resolveViewOnceMedia(ctx, quoted);
+  if (!type || !media) {
     return ctx.reply({ text: `❌ ${config.PREFIX}vv fonctionne uniquement sur les photos, vidéos, audios et documents.` });
   }
   try {
     // Accusé immédiat : le téléchargement peut prendre quelques secondes.
     try { await ctx.natsu.sendMessage(ctx.jid, { react: { text: "🔓", key: ctx.m.key } }); } catch {}
-    // On télécharge le contenu DÉBALLÉ (mediaKey, directPath, url), avec
-    // repli sur le message original si besoin.
-    const buffer = await downloadViewOnce(ctx, quoted, content);
+    const buffer = await downloadViewOnce(ctx, quoted, media, type);
 
-    const isImage = Boolean(content.imageMessage);
-    const isVideo = Boolean(content.videoMessage);
-    const isAudio = Boolean(content.audioMessage);
-    const isDoc = Boolean(content.documentMessage);
+    const isImage = type === "imageMessage";
+    const isVideo = type === "videoMessage";
+    const isAudio = type === "audioMessage";
+    const isDoc = type === "documentMessage";
 
     let payload;
     if (isImage) {
@@ -1243,11 +1269,14 @@ reg(["vv", "viewonce", "vview"], async (ctx) => {
     await ctx.natsu.sendMessage(ctx.jid, payload, { quoted: ctx.m });
   } catch (e) {
     const msg = String(e?.message || e);
-    const expired = /404|not found|expired|media upload|download/i.test(msg);
+    const noUrl = /no valid media url|not a media message/i.test(msg);
+    const expired = noUrl || /404|410|not found|expired|media upload/i.test(msg);
     await ctx.reply({
-      text: expired
-        ? "❌ Média introuvable : le fichier vue unique a expiré ou a été supprimé par WhatsApp."
-        : `❌ Erreur vv: ${msg}`,
+      text: noUrl
+        ? "❌ Je n'ai pas le fichier de cette vue unique.\n\n👉 Renvoie la vue unique puis réponds-lui tout de suite : elle doit encore être fermée."
+        : expired
+          ? "❌ Média introuvable : le fichier vue unique a expiré ou a été supprimé par WhatsApp."
+          : `❌ Erreur vv: ${msg}`,
     });
   }
 }, "DOWNLOAD", "Récupérer un média vue unique");
@@ -1262,10 +1291,8 @@ reg(["vv2", "viewonce2"], async (ctx) => {
   if (!quoted) {
     return ctx.reply({ text: `❌ Réponds à une photo, vidéo ou audio en vue unique avec *${config.PREFIX}vv2*.` });
   }
-  const { content } = unwrapQuotedContent(quoted.message);
-  const media = content?.imageMessage || content?.videoMessage ||
-    content?.audioMessage || content?.documentMessage;
-  if (!media) {
+  const { type, media } = resolveViewOnceMedia(ctx, quoted);
+  if (!type || !media) {
     return ctx.reply({ text: `❌ ${config.PREFIX}vv2 fonctionne uniquement sur une photo, vidéo, audio ou document.` });
   }
 
@@ -1278,11 +1305,11 @@ reg(["vv2", "viewonce2"], async (ctx) => {
   const target = `${selfJid}@s.whatsapp.net`;
 
   try {
-    const buffer = await downloadViewOnce(ctx, quoted, content);
+    const buffer = await downloadViewOnce(ctx, quoted, media, type);
 
-    const isImage = Boolean(content.imageMessage);
-    const isVideo = Boolean(content.videoMessage);
-    const isAudio = Boolean(content.audioMessage);
+    const isImage = type === "imageMessage";
+    const isVideo = type === "videoMessage";
+    const isAudio = type === "audioMessage";
 
     let payload;
     if (isImage) payload = { image: buffer, mimetype: media.mimetype || "image/jpeg" };
@@ -1312,11 +1339,14 @@ reg(["vv2", "viewonce2"], async (ctx) => {
     }
   } catch (e) {
     const msg = String(e?.message || e);
-    const expired = /404|not found|expired|media upload|download/i.test(msg);
+    const noUrl = /no valid media url|not a media message/i.test(msg);
+    const expired = noUrl || /404|410|not found|expired|media upload/i.test(msg);
     await ctx.reply({
-      text: expired
-        ? "❌ Média introuvable : le fichier vue unique a expiré ou a été supprimé."
-        : `❌ Erreur vv2: ${msg}`,
+      text: noUrl
+        ? "❌ Je n'ai pas le fichier de cette vue unique.\n\n👉 Renvoie la vue unique puis réponds-lui tout de suite : elle doit encore être fermée."
+        : expired
+          ? "❌ Média introuvable : le fichier vue unique a expiré ou a été supprimé."
+          : `❌ Erreur vv2: ${msg}`,
     });
   }
 }, "DOWNLOAD", "Vue unique → privé du bot");
