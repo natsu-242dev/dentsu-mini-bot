@@ -92,3 +92,13 @@
   sur le serveur puis envoie le code. Serveur plein → reste en attente.
 - Vérifié : pair → « 2 » → code sur server-2 ; serveur plein → refus ;
   choix invalide → rappel ; occupation 20/20 bloque un nouveau numéro.
+
+## 2026-11-29 (8) — la photo de profil des utilisateurs n'est plus modifiée
+- Cause : à chaque connexion, `syncOwnerWhatsAppProfilePhoto` remplaçait la
+  photo du compte jumelé par le logo du bot (`updateProfilePicture`). Comme le
+  bot est public et sans liste d'OWNERS, la condition « propriétaire » était
+  toujours vraie : CHAQUE utilisateur voyait sa photo remplacée.
+- Correctif : fonction supprimée et appel retiré de l'événement « open ».
+  Le bot ne touche plus jamais à la photo du compte connecté.
+- Vérifié avec un faux socket : connexion « open » → 0 appel à
+  `updateProfilePicture`. La commande `.setpp` (volontaire) reste disponible.
