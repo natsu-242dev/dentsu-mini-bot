@@ -44,9 +44,11 @@
 - Le code fixe contenant U/O/I est accepté par WhatsApp (testé : DENTSU11).
 
 ## 2026-11-29 (5) — menu plus rapide
-- `REACT_STEP_MS` 900 → 450 et `LOADING_STEP_MS` 200 → 120 (lib/whatsapp.js).
+- `REACT_STEP_MS` remis à 900 (vitesse d'origine des réactions 📡 🩸 ✅,
+  demandée explicitement par l'utilisateur).
+- Seule la barre est accélérée : `LOADING_STEP_MS` 200 → 100 (1 s au lieu de
+  2 s pour atteindre 100 %).
 - Ordre inchangé (📡 → 🩸 → ✅ → barre → menu) et barre toujours à 100 %.
-  Menu visible ~2,1 s après la commande au lieu de ~3,8 s.
 
 ## 2026-11-29 (6) — retour du jumelage multiple + une seule connexion
 - Demande utilisateur : remettre le jumelage « doublon » (jusqu'à 3 essais :
