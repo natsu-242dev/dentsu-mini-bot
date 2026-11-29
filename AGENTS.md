@@ -19,3 +19,15 @@
 - Ajout de `--js-runtimes node:<process.execPath>` (YouTube exige un moteur JS).
 - Vérifié : play → 8.98 Mo (11,5 s), video → 12.08 Mo (13,3 s),
   remplacement d'un ancien cache Python OK.
+
+## 2026-11-29 (3) — Ephoto sans API + antidemote honnête
+- Toutes les commandes Ephoto/LOGO passaient par `apis.prexzyvilla.site`
+  (« fetch failed »). Nouveau `lib/ephoto.js` : parcours direct de
+  en.ephoto360.com (GET page -> token, POST page -> session, POST
+  /effect/create-image -> image). 31 effets menu + 46 logos mappés.
+  Vérifié : images générées. Seul `sakura` échoue (page à champ `text[]`).
+- `antidemote` : Baileys ne lève pas d'erreur quand WhatsApp refuse une
+  promotion — il renvoie `[{status}]`. Le bot annonçait donc « rétabli »
+  sans effet (le « fake »). On vérifie maintenant le statut ET l'état admin
+  après coup, et on signale les échecs (clé i18n `antidemote.failed`).
+- Rappel : le bot doit être ADMIN du groupe, sinon rien n'est possible.

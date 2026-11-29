@@ -106,24 +106,18 @@ for (const c of AI_CMDS) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// 🖼 EPHOTO MENU — API: https://apis.prexzyvilla.site/<cmd>?text=
-//    Récupéré tel quel depuis case.js (ordre identique)
+// 🖼 EPHOTO MENU — génération directe sur en.ephoto360.com
+//    L'ancienne API (apis.prexzyvilla.site) est morte : « fetch failed ».
+//    lib/ephoto.js fait le parcours du site d'origine, sans clé d'API.
 // ════════════════════════════════════════════════════════════════
-const EPHOTO = [
-  "glitchtext", "writetext", "advancedglow", "typographytext", "pixelglitch",
-  "neonglitch", "flagtext", "flag3dtext", "deletingtext", "blackpinkstyle",
-  "glowingtext", "underwatertext", "logomaker", "cartoonstyle", "papercutstyle",
-  "watercolortext", "effectclouds", "blackpinklogo", "gradienttext", "summerbeach",
-  "luxurygold", "multicoloredneon", "sandsummer", "galaxywallpaper", "style1917",
-  "makingneon", "royaltext", "freecreate", "galaxystyle", "createlogo",
-  "lighteffects",
-];
-for (const c of EPHOTO) {
+const ephoto = require("./lib/ephoto");
+for (const c of Object.keys(ephoto.EFFECTS)) {
   reg(c, async (ctx) => {
     if (!ctx.text)
       return ctx.reply({ text: `❌ Exemple : ${config.PREFIX}${c} ${config.DEV}` });
-    const url = `https://apis.prexzyvilla.site/${c}?text=${encodeURIComponent(ctx.text)}`;
     try {
+      // .flagtext accepte « pays | texte » pour choisir le drapeau.
+      const url = await ephoto.generate(c, ctx.text);
       await sendImg(ctx, url, `✨ ${c} : ${ctx.text}`);
     } catch (e) {
       await ctx.reply({ text: `⚠️ Error ${c}: ${e.message}` });

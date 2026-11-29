@@ -1108,17 +1108,69 @@ for (const r of ANIME2) {
 }
 
 // ════════════════════════════════════════════════════════════════
-// 🎨 LOGO — ajouts via ephoto api (alias)
+// 🎨 LOGO — effets supplémentaires générés par lib/ephoto.js
+//    (l'API apis.prexzyvilla.site ne répond plus).
 // ════════════════════════════════════════════════════════════════
-const LOGO2 = ["3dtext","fire3d","leaftext","metaltext","silvertext","pubgtext","stickertext","jokertext","graffiti","ice3d","blood3d","castle","wolfposter","cinematext","neon3d","fabric","scifi","mascotlogo","esportlogo","circuit","candy","leather","glassy","horror","carbon","wood","camo","pixelpunk","skull","christmas","valentine","sakura","love3d","retrologo","tattoo","gold3d","matrix","cyberpunk","summer","cute","spring","autumn","winter","stars","cloud","glow"];
-for (const c of LOGO2) {
+const ephoto = require("./lib/ephoto");
+
+// commande de menu -> effet ephoto360 (chemin + nombre de textes)
+const LOGO_MAP = {
+  "3dtext": { path: "/create-glossy-silver-3d-text-effect-online-802.html", texts: 1 },
+  "fire3d": { path: "/vibrant-fireworks-text-effect-535.html", texts: 1 },
+  "leaftext": { path: "/typography-online-leaf-autumn-358.html", texts: 1 },
+  "metaltext": { path: "/metal-logo-online-108.html", texts: 1 },
+  "silvertext": { path: "/create-silver-button-gold-button-social-network-online-450.html", texts: 1 },
+  "pubgtext": { path: "/pubg-logo-maker-cute-character-online-617.html", texts: 1 },
+  "stickertext": { path: "/boom-text-comic-style-text-effect-675.html", texts: 1 },
+  "jokertext": { path: "/create-avatar-online-style-joker-365.html", texts: 1 },
+  "graffiti": { path: "/create-a-graffiti-text-effect-on-the-wall-online-665.html", texts: 2 },
+  "ice3d": { path: "/ice-text-effect-online-101.html", texts: 1 },
+  "blood3d": { path: "/write-blood-text-on-the-wall-264.html", texts: 1 },
+  "castle": { path: "/create-a-3d-castle-pop-out-mobile-photo-effect-786.html", texts: 1 },
+  "wolfposter": { path: "/create-logo-avatar-wolf-galaxy-online-366.html", texts: 2 },
+  "cinematext": { path: "/create-a-cinematic-captain-america-text-effect-online-715.html", texts: 2 },
+  "neon3d": { path: "/create-colorful-neon-light-text-effects-online-797.html", texts: 1 },
+  "fabric": { path: "/fabric-text-effect-247.html", texts: 1 },
+  "scifi": { path: "/create-a-awesome-logo-sci-fi-effects-492.html", texts: 3 },
+  "mascotlogo": { path: "/create-cute-girl-gamer-mascot-logo-online-687.html", texts: 1 },
+  "esportlogo": { path: "/pubg-mascot-logo-maker-for-an-esports-team-612.html", texts: 1 },
+  "circuit": { path: "/create-a-awesome-logo-sci-fi-effects-492.html", texts: 1 },
+  "candy": { path: "/candy-text-effect-94.html", texts: 1 },
+  "leather": { path: "/text-effect-on-jean-fabric-304.html", texts: 1 },
+  "glassy": { path: "/write-text-on-wet-glass-online-589.html", texts: 1 },
+  "horror": { path: "/writing-horror-text-online-266.html", texts: 1 },
+  "carbon": { path: "/metal-logo-online-108.html", texts: 1 },
+  "wood": { path: "/wooden-3d-text-effect-59.html", texts: 1 },
+  "camo": { path: "/create-3d-stone-text-effect-online-508.html", texts: 2 },
+  "pixelpunk": { path: "/create-pixel-glitch-text-effect-online-769.html", texts: 1 },
+  "skull": { path: "/writing-horror-text-online-266.html", texts: 1 },
+  "christmas": { path: "/create-a-frozen-christmas-text-effect-online-792.html", texts: 1 },
+  "valentine": { path: "/lovely-cute-3d-text-effect-with-pig-397.html", texts: 1 },
+  "sakura": { path: "/blossom-effect-31.html", texts: 1 },
+  "love3d": { path: "/lovely-floral-ornamental-banner-online-603.html", texts: 2 },
+  "retrologo": { path: "/retro-text-effect-67.html", texts: 1 },
+  "tattoo": { path: "/make-tattoos-online-by-your-name-309.html", texts: 1 },
+  "gold3d": { path: "/beautiful-gold-text-effect-122.html", texts: 1 },
+  "matrix": { path: "/matrix-text-effect-154.html", texts: 1 },
+  "cyberpunk": { path: "/create-a-awesome-logo-sci-fi-effects-492.html", texts: 3 },
+  "summer": { path: "/create-3d-text-effect-on-the-beach-online-688.html", texts: 1 },
+  "cute": { path: "/create-cute-girl-gamer-mascot-logo-online-687.html", texts: 1 },
+  "spring": { path: "/blossom-effect-31.html", texts: 1 },
+  "autumn": { path: "/typography-online-leaf-autumn-358.html", texts: 1 },
+  "winter": { path: "/create-a-frozen-christmas-text-effect-online-792.html", texts: 1 },
+  "stars": { path: "/print-name-on-hollywood-walk-of-fame-star-451.html", texts: 1 },
+  "cloud": { path: "/create-a-cloud-text-effect-in-the-sky-618.html", texts: 1 },
+  "glow": { path: "/colorful-glowing-text-effect-69.html", texts: 1 },
+};
+
+for (const [c, effect] of Object.entries(LOGO_MAP)) {
   reg(c, async (ctx) => {
-    if (!ctx.text) return ctx.reply({ text: `❌ .${c} <texte>` });
-    const url = `https://apis.prexzyvilla.site/${c}?text=${encodeURIComponent(ctx.text)}`;
-    try { await sendImg(ctx, url, `✨ ${c}`); }
-    catch (e) {
-      if (!config.NEXORACLE_API_KEY) throw new Error("NEXORACLE_API_KEY missing");
-      await sendImg(ctx, `https://api.nexoracle.com/image-creating/gfx?apikey=${encodeURIComponent(config.NEXORACLE_API_KEY)}&text1=${encodeURIComponent(ctx.text)}&text2=${encodeURIComponent(config.DEV)}`, `🎨 ${c}`);
+    if (!ctx.text) return ctx.reply({ text: `❌ ${config.PREFIX}${c} <texte>` });
+    try {
+      const url = await ephoto.generateCustom(effect.path, effect.texts, ctx.text);
+      await sendImg(ctx, url, `✨ ${c} : ${ctx.text}`);
+    } catch (e) {
+      await ctx.reply({ text: `⚠️ Error ${c}: ${e.message}` });
     }
   }, "EPHOTO", `Logo ${c}`);
 }
