@@ -47,3 +47,17 @@
 - `REACT_STEP_MS` 900 → 450 et `LOADING_STEP_MS` 200 → 120 (lib/whatsapp.js).
 - Ordre inchangé (📡 → 🩸 → ✅ → barre → menu) et barre toujours à 100 %.
   Menu visible ~2,1 s après la commande au lieu de ~3,8 s.
+
+## 2026-11-29 (6) — retour du jumelage multiple + une seule connexion
+- Demande utilisateur : remettre le jumelage « doublon » (jusqu'à 3 essais :
+  code fixe → variante U/O/I → code aléatoire) qui fonctionnait avant.
+  `lib/whatsapp.js` reprend le bloc d'origine (délai 3 s, boucle d'essais).
+- VRAIE cause du détachement après deux connexions successives : un SECOND
+  socket était ouvert pour le même numéro (`startWhatsApp` n'avait aucune
+  garde). WhatsApp n'autorise qu'une connexion par appareil lié : la seconde
+  remplace la première, puis l'appareil disparaît des « Appareils liés ».
+- Correctifs : `startingSessions` (une ouverture à la fois, les autres
+  demandes attendent), réutilisation du socket existant si la session est
+  déjà liée (renvoie une erreur claire au lieu de re-jumeler), et
+  `pairingCallbacks` pour que plusieurs demandes simultanées reçoivent le
+  même code sans nouvelle requête.
