@@ -86,6 +86,36 @@ function unwrapQuotedContent(message) {
   return { content, viewOnce };
 }
 
+/**
+ * Télécharge un média « vue unique » en essayant plusieurs formes.
+ * Selon l'appareil de l'expéditeur, le média arrive encapsulé
+ * (viewOnceMessage / V2 / V2Extension) ou parfois à plat : on tente le
+ * contenu déballé, puis le message original. Ça évite les échecs alors que
+ * le fichier est encore disponible.
+ */
+async function downloadViewOnce(ctx, quoted, content) {
+  const { downloadMediaMessage } = require("@whiskeysockets/baileys");
+  const ctxOpts = {
+    logger: ctx.natsu.logger,
+    reuploadRequest: (message) => ctx.natsu.updateMediaMessage(message),
+  };
+  const attempts = [
+    { key: quoted.key, message: content },
+    { key: quoted.key, message: quoted.message },
+  ];
+  let lastError;
+  for (const target of attempts) {
+    try {
+      const buffer = await downloadMediaMessage(target, "buffer", {}, ctxOpts);
+      if (buffer && buffer.length) return buffer;
+      lastError = new Error("média vide");
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError || new Error("média introuvable");
+}
+
 async function downloadQuotedMedia(ctx, quoted) {
   const { downloadMediaMessage } = require("@whiskeysockets/baileys");
   return downloadMediaMessage(quoted, "buffer", {}, {
@@ -1137,19 +1167,11 @@ reg(["vv", "viewonce", "vview"], async (ctx) => {
     return ctx.reply({ text: `❌ ${config.PREFIX}vv fonctionne uniquement sur les photos, vidéos, audios et documents.` });
   }
   try {
-    const { downloadMediaMessage } = require("@whiskeysockets/baileys");
-    // On télécharge le contenu DÉBALLÉ : c'est lui qui contient mediaKey,
-    // directPath et url — indispensables pour récupérer un média vue unique.
-    const buffer = await downloadMediaMessage(
-      { key: quoted.key, message: content },
-      "buffer",
-      {},
-      {
-        logger: ctx.natsu.logger,
-        reuploadRequest: (message) => ctx.natsu.updateMediaMessage(message),
-      },
-    );
-    if (!buffer || !buffer.length) throw new Error("média vide");
+    // Accusé immédiat : le téléchargement peut prendre quelques secondes.
+    try { await ctx.natsu.sendMessage(ctx.jid, { react: { text: "🔓", key: ctx.m.key } }); } catch {}
+    // On télécharge le contenu DÉBALLÉ (mediaKey, directPath, url), avec
+    // repli sur le message original si besoin.
+    const buffer = await downloadViewOnce(ctx, quoted, content);
 
     const isImage = Boolean(content.imageMessage);
     const isVideo = Boolean(content.videoMessage);
@@ -1218,17 +1240,7 @@ reg(["vv2", "viewonce2"], async (ctx) => {
   const target = `${selfJid}@s.whatsapp.net`;
 
   try {
-    const { downloadMediaMessage } = require("@whiskeysockets/baileys");
-    const buffer = await downloadMediaMessage(
-      { key: quoted.key, message: content },
-      "buffer",
-      {},
-      {
-        logger: ctx.natsu.logger,
-        reuploadRequest: (message) => ctx.natsu.updateMediaMessage(message),
-      },
-    );
-    if (!buffer || !buffer.length) throw new Error("média vide");
+    const buffer = await downloadViewOnce(ctx, quoted, content);
 
     const isImage = Boolean(content.imageMessage);
     const isVideo = Boolean(content.videoMessage);
@@ -1251,7 +1263,15 @@ reg(["vv2", "viewonce2"], async (ctx) => {
       payload.caption = [`🔓 *Vue unique ouverte*`, from ? `📩 de : +${from}` : "", "By NatsuTech's/Alva'sDev"]
         .filter(Boolean).join("\n");
     }
-    await ctx.natsu.sendMessage(target, payload);
+    try {
+      await ctx.natsu.sendMessage(target, payload);
+    } catch (sendError) {
+      // Si le privé du bot refuse (rare), on renvoie dans le chat d'origine
+      // pour ne pas perdre le média déjà téléchargé.
+      console.error("vv2 envoi privé impossible:", sendError?.message);
+      await ctx.natsu.sendMessage(ctx.jid, payload, { quoted: ctx.m });
+      await ctx.reply({ text: "⚠️ Envoi dans le privé impossible : média renvoyé ici." });
+    }
   } catch (e) {
     const msg = String(e?.message || e);
     const expired = /404|not found|expired|media upload|download/i.test(msg);
