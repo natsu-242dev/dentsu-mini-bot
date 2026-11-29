@@ -61,3 +61,10 @@
   déjà liée (renvoie une erreur claire au lieu de re-jumeler), et
   `pairingCallbacks` pour que plusieurs demandes simultanées reçoivent le
   même code sans nouvelle requête.
+- Complément : plus de socket mort rouvert en doublon — si la session est
+  enregistrée, on attend son ouverture et on s'y raccroche. Sur déconnexion
+  « loggedOut », le dossier auth_info du numéro est effacé, sinon
+  `creds.registered` restait à true et le jumelage ne demandait plus de code.
+- Vérifié avec un faux Baileys : 3 demandes simultanées → 1 seul socket et un
+  seul appel `requestPairingCode`, les 3 callbacks reçoivent le même code ;
+  nouvelle demande sur une session déjà liée → 0 socket ouvert.
