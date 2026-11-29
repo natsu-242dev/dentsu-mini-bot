@@ -46,8 +46,8 @@
 ## 2026-11-29 (5) — menu plus rapide
 - `REACT_STEP_MS` remis à 900 (vitesse d'origine des réactions 📡 🩸 ✅,
   demandée explicitement par l'utilisateur).
-- Seule la barre est accélérée : `LOADING_STEP_MS` 200 → 100 (1 s au lieu de
-  2 s pour atteindre 100 %).
+- Seule la barre est modifiée : `LOADING_STEP_MS` = 300 → 10 paliers x 300 ms
+  = exactement 3 s pour atteindre 100 % (durée demandée par l'utilisateur).
 - Ordre inchangé (📡 → 🩸 → ✅ → barre → menu) et barre toujours à 100 %.
 
 ## 2026-11-29 (6) — retour du jumelage multiple + une seule connexion
