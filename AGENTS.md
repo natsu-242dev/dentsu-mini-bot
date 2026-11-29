@@ -70,3 +70,25 @@
 - Vérifié avec un faux Baileys : 3 demandes simultanées → 1 seul socket et un
   seul appel `requestPairingCode`, les 3 callbacks reçoivent le même code ;
   nouvelle demande sur une session déjà liée → 0 socket ouvert.
+
+## 2026-11-29 (7) — Système de serveurs (4 x 20 sessions)
+- `lib/servers.js` : 4 serveurs indépendants de 20 sessions, index persistant
+  `DATA_DIR/servers.json`, dossiers `auth_info/server-N/<numéro>`.
+  Occupation = sessions sur disque + index + réservations en cours (QR/pair).
+  Un serveur plein est refusé (`hasCapacity`), les autres restent ouverts.
+- Ordre des serveurs : l'index fait foi. Une session existante est DÉPLACÉE
+  vers le serveur choisi (jamais deux dossiers pour un même compte).
+- Les anciennes sessions `auth_info/<numéro>` restent en place et sont
+  reprises au démarrage (`listStoredSessions`) : rien n'est supprimé.
+- Web : `/api/servers` (occupation), `/api/pair` et `/api/qr` exigent
+  `server` (400 `serverRequired` sinon, 409 `serverFull` si complet). Écran de
+  choix du serveur après le consentement, choix mémorisé en localStorage.
+- Telegram : `/start` = bienvenue avec le prénom + 4 boutons serveur
+  (`callback_data srv:N`), puis « Connecter WhatsApp » → numéro → code.
+  `/pair` sans serveur choisi renvoie vers /start.
+- WhatsApp (commandes_extra + lib/pairFlow.js) : `.pair 242xxxx` affiche les
+  4 serveurs et attend « 1 »…« 4 » (ou « server 2 ») ; le dispatcher
+  (`handleCommand`) intercepte ce choix AVANT les commandes, range la session
+  sur le serveur puis envoie le code. Serveur plein → reste en attente.
+- Vérifié : pair → « 2 » → code sur server-2 ; serveur plein → refus ;
+  choix invalide → rappel ; occupation 20/20 bloque un nouveau numéro.

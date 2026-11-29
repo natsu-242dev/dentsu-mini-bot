@@ -25,19 +25,29 @@ require("./lib/web").startWebServer();
 require("./lib/telegram").startTelegram();
 
 // Reprise auto des sessions existantes
-const { AUTH_ROOT: authRoot, DATA_ROOT, isCustomDataDir } = require("./lib/paths");
+const { DATA_ROOT, isCustomDataDir } = require("./lib/paths");
+const servers = require("./lib/servers");
 console.log(`📂 Données persistantes : ${DATA_ROOT}${isCustomDataDir ? " (DATA_DIR)" : " (dossier du projet — ajoute un volume Railway + DATA_DIR pour survivre aux redéploiements)"}`);
 let resumed = 0;
-if (fs.existsSync(authRoot)) {
-  for (const sub of fs.readdirSync(authRoot)) {
-    const creds = path.join(authRoot, sub, "creds.json");
-    if (fs.existsSync(creds)) {
-      console.log("🔁 Resuming WhatsApp session:", sub);
-      require("./lib/whatsapp").startWhatsApp({ authSubdir: sub, phoneNumber: sub });
-      resumed += 1;
-    }
-  }
+// Les sessions sont réparties sur 4 serveurs (auth_info/server-N/numéro) et
+// les plus anciennes sont restées à la racine (auth_info/numéro). On reprend
+// les deux sans rien déplacer : aucune session n'est perdue.
+const stored = servers.listStoredSessions();
+for (const session of stored) {
+  console.log(`🔁 Resuming WhatsApp session: ${session.folder}${session.server ? ` (server ${session.server})` : ""}`);
+  require("./lib/whatsapp").startWhatsApp({
+    authSubdir: session.folder,
+    phoneNumber: session.phone,
+  });
+  resumed += 1;
 }
+
+// Aperçu de l'occupation des serveurs dans les logs.
+const occupancy = servers.occupancy();
+console.log(
+  "🗄  Serveurs : " +
+    occupancy.map((e) => `N°${e.server} ${e.used}/${e.max}`).join(" · "),
+);
 
 // Aucune session = le bot ne peut répondre à PERSONNE, même en privé.
 // C'est le cas après un redéploiement Railway sans volume : le disque est

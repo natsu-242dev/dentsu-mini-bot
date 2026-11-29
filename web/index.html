@@ -12,8 +12,8 @@
   <meta name="twitter:card" content="summary">
   <meta name="twitter:image" content="https://ganga--link--ghhzdp9sv8hk.code.run/i/3ew2ztipih.jpg">
   <title>DENTSU MINI BOT · Jumelage WhatsApp</title>
-  <link rel="stylesheet" href="/style.css?v=i18n-errors-v2">
-  <script src="/app.js?v=i18n-errors-v2" defer></script>
+  <link rel="stylesheet" href="/style.css?v=servers-v1">
+  <script src="/app.js?v=servers-v1" defer></script>
 </head>
 <body>
   <main class="page-shell">
@@ -59,6 +59,8 @@
         <h1 id="page-title" data-i18n="pageTitle">DENTSU MINIBOT</h1>
         <p class="intro" data-i18n="intro">Entre ton numéro ou utilise un QR pour relier ton compte au bot.</p>
       </div>
+
+      <p class="server-current" id="server-current" hidden></p>
 
       <div class="method-switch" role="tablist" aria-label="Pairing method">
         <button class="method-tab active" id="tab-code" type="button" role="tab" aria-selected="true" aria-controls="code-view" data-method="code"><span data-i18n="methodCode">Par numéro</span></button>
@@ -114,6 +116,16 @@
 
     <footer class="footer"><span>by NatsuTech's Dev 🇨🇬</span></footer>
   </main>
+  <div class="consent-overlay server-gate" id="server-gate" hidden>
+    <section class="consent-dialog server-dialog" role="dialog" aria-modal="true" aria-labelledby="server-title">
+      <p class="consent-eyebrow" data-i18n="serverEyebrow">CHOISIS TON SERVEUR</p>
+      <h2 id="server-title" data-i18n="serverTitle">Serveur de connexion</h2>
+      <p class="consent-copy" data-i18n="serverIntro">Chaque serveur accueille 20 sessions. Choisis un serveur avec de la place, puis jumelle ton numéro.</p>
+      <div class="server-grid" id="server-grid" role="group" aria-label="Servers"></div>
+      <p class="consent-error" id="server-error" role="alert" hidden></p>
+      <p class="server-note" data-i18n="serverNote">Ton choix est conservé sur cet appareil. Tu pourras en changer à tout moment.</p>
+    </section>
+  </div>
   <div class="consent-overlay" id="consent-gate" hidden>
     <section class="consent-dialog" role="dialog" aria-modal="true" aria-labelledby="consent-title">
       <p class="consent-eyebrow" data-i18n="consentEyebrow">AVANT DE CONTINUER</p>

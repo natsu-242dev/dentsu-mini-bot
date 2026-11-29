@@ -34,7 +34,13 @@
       consentIntro: "Nous mémorisons ton choix avec un cookie nécessaire. La langue et le thème peuvent être conservés sur cet appareil. Aucun cookie publicitaire ou analytique n’est configuré.",
       consentCookieChoice: "J’accepte le cookie nécessaire au consentement et le stockage de mes préférences (langue et thème).",
       consentTerms: 'J’ai lu et j’accepte les <a href="/terms.txt" target="_blank" rel="noopener">conditions d’utilisation</a>.', consentAccept: "Accepter et continuer", consentStorageError: "Impossible d’enregistrer ton choix. Autorise les cookies nécessaires dans ton navigateur puis réessaie.",
-      themeToLight: "Mode clair", themeToDark: "Mode sombre", themeLightAria: "Activer le mode clair", themeDarkAria: "Activer le mode sombre"
+      themeToLight: "Mode clair", themeToDark: "Mode sombre", themeLightAria: "Activer le mode clair", themeDarkAria: "Activer le mode sombre",
+      serverEyebrow: "CHOISIS TON SERVEUR", serverTitle: "Serveur de connexion",
+      serverIntro: "Chaque serveur accueille 20 sessions. Choisis un serveur avec de la place, puis jumelle ton numéro.",
+      serverNote: "Ton choix est conservé sur cet appareil. Tu pourras en changer à tout moment.",
+      serverFree: "{free} place(s) libre(s)", serverFull: "Complet (20/20)", serverUsed: "{used}/20 sessions",
+      serverSelected: "Serveur N°{n} · {used}/20 sessions", serverChange: "Changer",
+      errServerRequired: "Choisis d’abord un serveur de connexion.", errServerFull: "Ce serveur est complet (20 sessions). Choisis un autre serveur."
     },
     en: {
       title: "DENTSU MINI BOT · WhatsApp pairing",
@@ -70,7 +76,13 @@
       consentIntro: "We remember your choice with a necessary consent cookie. Your language and theme may be saved on this device. No advertising or analytics cookies are configured.",
       consentCookieChoice: "I accept the necessary consent cookie and the storage of my preferences (language and theme).",
       consentTerms: 'I have read and accept the <a href="/terms.txt" target="_blank" rel="noopener">Terms of Use</a>.', consentAccept: "Accept and continue", consentStorageError: "Your choice could not be saved. Allow necessary cookies in your browser and try again.",
-      themeToLight: "Light mode", themeToDark: "Dark mode", themeLightAria: "Switch to light mode", themeDarkAria: "Switch to dark mode"
+      themeToLight: "Light mode", themeToDark: "Dark mode", themeLightAria: "Switch to light mode", themeDarkAria: "Switch to dark mode",
+      serverEyebrow: "CHOOSE YOUR SERVER", serverTitle: "Connection server",
+      serverIntro: "Each server holds 20 sessions. Pick a server with free slots, then pair your number.",
+      serverNote: "Your choice is kept on this device. You can change it anytime.",
+      serverFree: "{free} free slot(s)", serverFull: "Full (20/20)", serverUsed: "{used}/20 sessions",
+      serverSelected: "Server N°{n} · {used}/20 sessions", serverChange: "Change",
+      errServerRequired: "Choose a connection server first.", errServerFull: "This server is full (20 sessions). Choose another server."
     }
   };
   const $ = (selector) => document.querySelector(selector);
@@ -86,6 +98,113 @@
   }
 
   function t(key) { return copy[locale][key] || copy.fr[key] || key; }
+  // ── Serveurs de sessions (4 serveurs x 20 sessions) ─────────────
+  // Le serveur choisi est mémorisé sur l'appareil et envoyé à chaque
+  // jumelage : le backend range la session dans le dossier de ce serveur.
+  const SERVER_KEY = "dentsu-server";
+  let selectedServer = null;
+  let serverList = [];
+  try {
+    const saved = Number(localStorage.getItem(SERVER_KEY));
+    if (Number.isInteger(saved) && saved >= 1 && saved <= 4) selectedServer = saved;
+  } catch {}
+  const serverGate = $("#server-gate");
+  const serverGrid = $("#server-grid");
+  const serverGateError = $("#server-error");
+  const serverCurrent = $("#server-current");
+
+  function labelFor(entry) {
+    if (entry.full) return t("serverFull");
+    return t("serverFree").replace("{free}", String(entry.free));
+  }
+
+  function renderServerChoice() {
+    if (!serverGrid) return;
+    serverGrid.innerHTML = "";
+    for (const entry of serverList) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "server-option";
+      button.disabled = Boolean(entry.full) && entry.server !== selectedServer;
+      const percent = Math.round((entry.used / entry.max) * 100);
+      button.innerHTML =
+        `<strong>Server N°${entry.server}${entry.server === selectedServer ? " ✓" : ""}</strong>` +
+        `<span>${entry.server === selectedServer ? t("serverUsed").replace("{used}", entry.used) : labelFor(entry)}</span>` +
+        `<span class="server-bar"><i style="width:${percent}%"></i></span>`;
+      button.addEventListener("click", () => chooseServer(entry.server));
+      serverGrid.appendChild(button);
+    }
+  }
+
+  function updateServerBadge() {
+    if (!serverCurrent) return;
+    if (!selectedServer) {
+      serverCurrent.hidden = true;
+      return;
+    }
+    const entry = serverList.find((item) => item.server === selectedServer);
+    serverCurrent.hidden = false;
+    serverCurrent.textContent = t("serverSelected")
+      .replace("{n}", String(selectedServer))
+      .replace("{used}", String(entry ? entry.used : 0));
+    if (!serverCurrent.querySelector("button")) {
+      const change = document.createElement("button");
+      change.type = "button";
+      change.textContent = t("serverChange");
+      change.addEventListener("click", () => openServerGate(false));
+      serverCurrent.appendChild(change);
+    }
+  }
+
+  function chooseServer(server) {
+    const entry = serverList.find((item) => item.server === server);
+    if (entry && entry.full) {
+      if (serverGateError) {
+        serverGateError.textContent = t("errServerFull");
+        serverGateError.hidden = false;
+      }
+      return;
+    }
+    selectedServer = server;
+    try { localStorage.setItem(SERVER_KEY, String(server)); } catch {}
+    if (serverGateError) serverGateError.hidden = true;
+    serverGate.hidden = true;
+    document.body.classList.remove("consent-open");
+    updateServerBadge();
+  }
+
+  function openServerGate(allowCancel) {
+    const cancelButton = serverGate.querySelector("[data-server-cancel]");
+    if (cancelButton) cancelButton.hidden = !allowCancel;
+    serverGate.hidden = false;
+    document.body.classList.add("consent-open");
+    renderServerChoice();
+  }
+
+  async function loadServers() {
+    try {
+      const response = await fetch("/api/servers", { cache: "no-store" });
+      const data = await response.json();
+      serverList = Array.isArray(data.servers) ? data.servers : [];
+    } catch {
+      serverList = [1, 2, 3, 4].map((server) => ({ server, used: 0, max: 20, free: 20, full: false }));
+    }
+    renderServerChoice();
+    updateServerBadge();
+    return serverList;
+  }
+
+  function resolveSelectedServer() {
+    if (selectedServer) {
+      const entry = serverList.find((item) => item.server === selectedServer);
+      if (entry && !entry.full) return selectedServer;
+    }
+    // Le serveur mémorisé est complet : on propose d'en choisir un autre.
+    selectedServer = null;
+    openServerGate(true);
+    return null;
+  }
+
   const pairingVideo = $("#pairing-video");
   const videoSoundToggle = $("#video-sound-toggle");
   const videoStatus = $("#video-status");
@@ -139,6 +258,7 @@
       phoneCooldown: "errPhoneCooldown", pairInProgress: "errPairInProgress",
       pairFailed: "errPairFailed", qrBusy: "errQrBusy",
       qrNotFound: "errQrNotFound", notFound: "errNotFound", badRequest: fallbackKey,
+      serverRequired: "errServerRequired", serverFull: "errServerFull",
     };
     const key = map[data && data.code];
     return t(key || fallbackKey);
@@ -184,6 +304,12 @@
       phoneInput.focus();
       return;
     }
+    await loadServers();
+    const server = resolveSelectedServer();
+    if (!server) {
+      showStatus(t("errServerRequired"), "error");
+      return;
+    }
     clearCodeTimer();
     codePanel.hidden = true;
     $("#status-message").hidden = true;
@@ -193,7 +319,7 @@
       const response = await fetch("/api/pair", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phoneNumber })
+        body: JSON.stringify({ phoneNumber, server })
       }).catch(() => { throw fetchFailed(); });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(serverError(data, "pairError"));
@@ -322,21 +448,24 @@
     $("#qr-expiry").hidden = true;
     showQrStatus(t("qrStarting"), "starting");
     try {
+      await loadServers();
+      const server = resolveSelectedServer();
+      if (!server) throw new Error(t("errServerRequired"));
       const response = await fetch("/api/qr", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: "{}"
+        body: JSON.stringify({ server })
       }).catch(() => { throw fetchFailed(); });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.sessionId) throw new Error(serverError(data, "qrFailed"));
       qrSessionId = data.sessionId;
       await pollQr();
       if (qrSessionId && !qrTerminal) qrPoller = window.setInterval(pollQr, 1500);
-    } catch {
+    } catch (error) {
       qrTerminal = true;
       qrSessionId = null;
       qrButton.disabled = false;
-      showQrStatus(t("qrFailed"), "error");
+      showQrStatus(error && error.message ? error.message : t("qrFailed"), "error");
     } finally {
       qrButton.querySelector(".button-label").textContent = t("generateQr");
     }
@@ -383,10 +512,20 @@
     consentGate.hidden = true;
     document.body.classList.remove("consent-open");
     loadPairingVideo();
+    loadServers().then(() => {
+      if (!selectedServer) openServerGate(false);
+    });
   });
   consentGate.hidden = consentGiven;
   document.body.classList.toggle("consent-open", !consentGiven);
-  if (consentGiven) loadPairingVideo();
+  if (consentGiven) {
+    loadPairingVideo();
+    // Une fois les conditions acceptées, l'utilisateur choisit son serveur
+    // s'il ne l'a pas déjà fait sur cet appareil.
+    loadServers().then(() => {
+      if (!selectedServer) openServerGate(false);
+    });
+  }
   videoSoundToggle.addEventListener("click", async () => {
     pairingVideo.muted = !pairingVideo.muted;
     updateVideoSoundButton();

@@ -109,3 +109,23 @@ html[data-theme="light"] .consent-dialog{background:linear-gradient(155deg,#fff,
 html[data-theme="light"] .consent-option{border-color:#ead3d9;background:#fffafb;color:#2b151a}
 html[data-theme="light"] .consent-option a{color:#9d1731}
 @media(max-width:420px){.consent-overlay{padding:12px}.consent-dialog{padding:21px;border-radius:19px}.consent-option{padding:11px;font-size:11px}}
+
+/* ── Choix du serveur de session (4 serveurs x 20 sessions) ── */
+.server-current{margin:14px 0 0;padding:9px 12px;border:1px solid rgba(220,44,75,.32);border-radius:11px;background:rgba(223,41,74,.1);color:#ffb3c1;font-size:11px;font-weight:650;letter-spacing:.02em}
+.server-current[hidden]{display:none}
+.server-current button{margin-left:8px;padding:3px 8px;border:1px solid rgba(255,255,255,.18);border-radius:7px;background:transparent;color:inherit;font-size:10px;font-weight:700;cursor:pointer}
+.server-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 14px}
+.server-option{display:flex;flex-direction:column;gap:4px;padding:14px 13px;border:1px solid rgba(220,44,75,.3);border-radius:14px;background:linear-gradient(150deg,rgba(64,17,29,.72),rgba(36,11,19,.72));color:var(--text);text-align:left;cursor:pointer;transition:border-color .16s ease,transform .16s ease,background .16s ease}
+.server-option:hover:not(:disabled){border-color:rgba(241,66,94,.72);transform:translateY(-1px)}
+.server-option strong{font-size:13px;font-weight:800;letter-spacing:-.01em}
+.server-option span{color:var(--muted);font-size:10px;font-weight:650;letter-spacing:.03em}
+.server-option .server-bar{display:block;height:4px;margin-top:6px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}
+.server-option .server-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#df294a,#f1425e)}
+.server-option:disabled{cursor:not-allowed;opacity:.52;border-color:rgba(255,255,255,.1)}
+.server-option:disabled .server-bar i{background:#6b4b53}
+.server-note{margin:0;color:var(--muted-soft);font-size:10px;line-height:1.6}
+.server-dialog{width:min(470px,100%)}
+html[data-theme="light"] .server-option{background:linear-gradient(150deg,#fff,#fff4f7);border-color:#eccfd6;color:#2b151a}
+html[data-theme="light"] .server-current{background:#fff5f7;border-color:#eccfd6;color:#9d1731}
+html[data-theme="light"] .server-option .server-bar{background:#f0dee3}
+@media(max-width:380px){.server-grid{gap:8px}.server-option{padding:12px 11px}}

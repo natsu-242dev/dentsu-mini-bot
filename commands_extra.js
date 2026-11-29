@@ -178,28 +178,14 @@ reg("pair", async (ctx) => {
 `📲 Usage: *${config.PREFIX}pair <number>*\n` +
 `   Example: ${config.PREFIX}pair 242066123456\n` +
 `   (international format, no +)\n\n` +
+`🔁 You first choose a *server* (4 servers, ${require("./lib/servers").MAX_PER_SERVER} sessions each).\n` +
 `💞 No Telegram needed — you can connect right here from WhatsApp.\n` });
   }
-  await ctx.reply({ text: `⏳ Generating pairing code for *+${num}* ...` });
-  try {
-    const { startWhatsApp } = require("./lib/whatsapp");
-    await startWhatsApp({
-      phoneNumber: num,
-      authSubdir: num,
-      onPairingCode: async (code, err) => {
-        if (err || !code) {
-          return ctx.reply({ text: `❌ Pairing error: ${err?.message || "code not generated"}` });
-        }
-        await ctx.reply({ text:
-`✅ *WhatsApp pairing code*\n\n` +
-`🔑 ${code}\n\n` +
-`📲 Open WhatsApp → *Linked Devices* → *Link a device* → *Link with phone number* → enter the code.\n\n` +
-`⚠️ Code valid for ~60s.` });
-      },
-    });
-  } catch (e) {
-    await ctx.reply({ text: `❌ Error: ${e.message}` });
-  }
+  // Le serveur est demandé AVANT le code : la session doit être rangée sur
+  // un serveur pour pouvoir se reconnecter plus tard.
+  const { askServer } = require("./lib/pairFlow");
+  const sender = ctx.m?.key?.participant || ctx.m?.key?.remoteJid || ctx.jid;
+  await askServer({ reply: ctx.reply, jid: ctx.jid, sender, phone: num });
 }, "OWNER", "Get a WhatsApp connection code");
 
 reg("setpp", async (ctx) => {
