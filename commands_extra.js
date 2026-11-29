@@ -1571,11 +1571,19 @@ reg(["antidelete"], (ctx) => groupToggle(ctx, {
   set: state.setAntidelete,
 }), "GROUP", "Restore deleted messages");
 
-reg(["antidemote"], (ctx) => groupToggle(ctx, {
-  label: "AntiDemote",
-  isOn: state.isAntidemoteOn,
-  set: state.setAntidemote,
-}), "GROUP", "Protect admins from demotion");
+reg(["antidemote"], async (ctx) => {
+  const out = await groupToggle(ctx, {
+    label: "AntiDemote",
+    isOn: state.isAntidemoteOn,
+    set: state.setAntidemote,
+  });
+  // Le bot doit être admin, sinon il ne peut pas remettre la personne admin.
+  const sub = (ctx.args[0] || "").toLowerCase();
+  if (["on", "1", "true", "enable"].includes(sub) && ctx.isGroup && !ctx.isBotAdmin) {
+    await ctx.reply({ text: i18n.t("antidemote.needBotAdmin") });
+  }
+  return out;
+}, "GROUP", "Protect admins from demotion");
 
 // ── Fun ───────────────────────────────────────────────────────
 const BLAGUES_FR = [

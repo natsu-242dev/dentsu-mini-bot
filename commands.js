@@ -307,22 +307,28 @@ reg(["ytmp4", "video"], async (ctx) => {
 
 reg("ytmp3", handleYouTubeAudio, "DOWNLOAD", "YouTube mp3");
 
-// APK
+// APK — API Aptoide (publique, sans clé). bk9.dev renvoyait 522.
+// Accepte un nom d'appli (« whatsapp ») ou un identifiant (« com.whatsapp »).
 reg(["apk", "apkdl"], async (ctx) => {
-  if (!ctx.text) return ctx.reply({ text: `❌ Exemple : ${config.PREFIX}apk com.whatsapp` });
+  const query = String(ctx.text || "").trim();
+  if (!query) return ctx.reply({ text: `❌ Exemple : ${config.PREFIX}apk whatsapp` });
   try {
-    const { data } = await axiosInstance.get(
-      `https://api.bk9.dev/download/apk?id=${encodeURIComponent(ctx.text.trim())}`,
-    );
-    if (!data?.status || !data?.BK9?.dllink) throw new Error("APK introuvable");
-    const { name, dllink, package: pkg } = data.BK9;
+    const { data } = await axiosInstance.get("https://ws75.aptoide.com/api/7/apps/search", {
+      params: { query, limit: 1 },
+      timeout: 25000,
+    });
+    const app = data?.datalist?.list?.[0];
+    const file = app?.file || {};
+    const dl = file.path || app?.url || "";
+    if (!app || !dl) throw new Error(`Aucune appli trouvée pour « ${query} ».`);
+    const sizeMb = app.size ? (app.size / 1048576).toFixed(1) : null;
     await ctx.natsu.sendMessage(
       ctx.jid,
       {
-        document: { url: dllink },
-        fileName: `${name || pkg}.apk`,
+        document: { url: dl },
+        fileName: `${(app.name || app.package || "app").replace(/[^\w.-]+/g, "_")}_v${file.vername || app.vercode || ""}.apk`.replace(/_v\.apk$/, ".apk"),
         mimetype: "application/vnd.android.package-archive",
-        caption: `📦 ${name}\n📁 ${pkg}`,
+        caption: `📦 *${app.name}*\n📁 ${app.package}\n🏷 v${file.vername || "?"}${sizeMb ? ` · ${sizeMb} Mo` : ""}`,
         contextInfo: config.contextInfo,
       },
       { quoted: ctx.m },
