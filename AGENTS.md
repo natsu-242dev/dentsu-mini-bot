@@ -157,3 +157,19 @@
   avec gifted-baileys, code fixe DENTSU11 accepté, 4 scénarios de jumelage simulés.
   Le sandbox reçoit « 405 » de WhatsApp (réseau bloqué), y compris avec le paquet
   officiel : le jumelage réel ne peut être validé que sur Railway.
+
+## 2026-12-01 (12) — Retour au Baileys officiel (patch utilisateur)
+- `@whiskeysockets/baileys` repasse de `npm:gifted-baileys@2.5.8` à `7.0.0-rc14`
+  (officiel). Le paquet v7 est ESM : `lib/whatsapp.js` le charge via
+  `loadBaileys()` (un seul `import()` partagé) aux points d'usage —
+  `startWhatsApp`, `sendMenuButtons`, `.sticker`. Les `require(...)` restants
+  dans `commands_extra.js` et `lib/groupStatus.js` fonctionnent car Node ≥ 20.19
+  autorise `require()` d'un module ESM.
+- Demande du code de jumelage déclenchée UNIQUEMENT par `connection.update.qr`
+  (signal documenté : le QR n'est émis qu'après l'offre `pair-device` du serveur).
+  Le filet de 8 s et le déclenchement sur `open` sont supprimés ; watchdog 40 s.
+- Aucun code de jumelage n'est écrit dans les logs (ni fixe, ni variante, ni généré).
+- Vérifié : boot complet (health 200, site 200, photo 272 754 o, /api/servers),
+  `/api/pair` réel → code `DENT-SU11` livré en HTTP 200, 0 code dans les logs,
+  menu en UN seul message avec photo via le vrai Baileys, boutons construits.
+  Test de déclenchement avec un faux module injecté : 0 appel avant `qr`, 1 après.
