@@ -2,15 +2,15 @@
 ┏━━━━━━━━━━━━━━━┓
 ┃  DENTSU MINI BOT — Cloudflare Pages
 ┣━━━━━━━━━━━━━━━┛
-┃ Proxy /api/* du site (pages.dev) vers le bot Node (Railway).
+┃ Relais /api/* du site (pages.dev) vers le bot Node (Railway).
 
-┃ Le site est statique : Cloudflare Pages ne peut PAS exécuter le bot
-┃ (Baileys a besoin d'une connexion WebSocket permanente et du disque pour
-┃ les sessions). Seul le frontend est hébergé ici ; ce fichier relaie les
-┃ appels /api/* vers Railway pour que web/app.js reste inchangé.
+┃ Le site est statique : Pages ne peut PAS exécuter le bot (Baileys a besoin
+┃ d'une connexion WebSocket permanente et du disque pour les sessions). Seul
+┃ le frontend est hébergé ici ; cette Function relaie les appels /api/* pour
+┃ que web/app.js reste inchangé (il appelait déjà /api/… en relatif).
 
-┃ Le domaine du bot se règle dans Cloudflare → Pages → Settings →
-┃ Environment variables : API_ORIGIN = https://<ton-service>.up.railway.app
+┃ Domaine du bot : Cloudflare → Pages → Settings → Environment variables
+┃   API_ORIGIN = https://<ton-service>.up.railway.app
 ┗━━━━━━━━━━━━━━━┛
 */
 
@@ -18,7 +18,7 @@ const DEFAULT_ORIGIN = "https://dentsu-mini-bot-production-638c8127.up.railway.a
 
 // En-têtes du client qu'on ne doit PAS transmettre au serveur : ils
 // décriraient la connexion Cloudflare → Railway au lieu de l'utilisateur.
-const STRIP = [
+const STRIP = new Set([
   "host",
   "connection",
   "content-length",
@@ -29,21 +29,17 @@ const STRIP = [
   "x-forwarded-for",
   "x-forwarded-proto",
   "x-real-ip",
-];
+]);
 
 export async function onRequest(context) {
-  const { request, env, params } = context;
+  const { request, env } = context;
   const origin = String(env?.API_ORIGIN || DEFAULT_ORIGIN).replace(/\/+$/, "");
   const url = new URL(request.url);
-
-  const rest = Array.isArray(params?.path)
-    ? params.path.join("/")
-    : String(params?.path || "");
-  const target = `${origin}/api/${rest}${url.search}`;
+  const target = `${origin}${url.pathname}${url.search}`;
 
   const headers = new Headers();
   for (const [key, value] of request.headers) {
-    if (!STRIP.includes(key.toLowerCase())) headers.set(key, value);
+    if (!STRIP.has(key.toLowerCase())) headers.set(key, value);
   }
   // Le bot limite le débit par IP : sans cet en-tête, tous les visiteurs
   // auraient l'IP de Cloudflare et se bloqueraient entre eux.
@@ -62,19 +58,19 @@ export async function onRequest(context) {
     });
 
     const responseHeaders = new Headers();
-    for (const name of ["content-type", "cache-control", "pragma", "expires"]) {
+    for (const name of ["content-type", "content-length", "pragma", "expires"]) {
       const value = upstream.headers.get(name);
       if (value) responseHeaders.set(name, value);
     }
-    // Réponses d'API : jamais mises en cache par le navigateur ni par l'edge.
-    responseHeaders.set("cache-control", upstream.headers.get("cache-control") || "no-store");
+    // Réponse d'API : jamais mise en cache (ni navigateur, ni edge).
+    responseHeaders.set("cache-control", "no-store");
 
     return new Response(upstream.body, {
       status: upstream.status,
       statusText: upstream.statusText,
       headers: responseHeaders,
     });
-  } catch (error) {
+  } catch {
     return new Response(
       JSON.stringify({
         code: "upstreamUnreachable",

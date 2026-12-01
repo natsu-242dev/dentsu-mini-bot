@@ -209,3 +209,27 @@
 - Vérifié avec un serveur local simulant Railway : GET `/api/servers`,
   POST `/api/pair` (corps transmis), `/api/qr/<id>?x=1`, et 502 si upstream KO.
 - `vercel.json` reste en place : les deux hébergements peuvent cohabiter.
+
+## 2026-12-01 (15) — Correctif Cloudflare Pages (diagnostic du 404)
+- Cause réelle : le projet Pages publie la RACINE du dépôt (README.md et
+  railway.json répondent en 200 sur pages.dev) alors qu'il n'y a aucun
+  `index.html` à la racine. Résultat : `pages.dev/` = 404, alors que
+  `pages.dev/web/` = 200 ; `/style.css`, `/app.js`, `/assets/…` = 404 car le
+  HTML les appelle en absolu. Le code du bot était aussi téléchargeable.
+  (Le « Host Error » de la capture venait d'une visite de `dentsu-mini-bot.pages.dev`
+  pendant un déploiement en cours, pas du code.)
+- `functions/_middleware.js` : sert `/`, `/style.css`, `/app.js`,
+  `/terms.txt`, `/favicon.ico` et `/assets/*` depuis `web/` via `env.ASSETS`,
+  laisse passer `/api/*` vers la Function, renvoie 404 pour tout le reste
+  (fin de l'exposition de `index.js`, `lib/`, `README.md`…).
+- `functions/api/[[path]].js` : relais `/api/*` → Railway ; vrai IP du
+  visiteur transmise (`x-forwarded-for` = `cf-connecting-ip`) pour ne pas
+  casser la limitation de débit ; 502 JSON si Railway est injoignable ;
+  aucune réponse mise en cache.
+- Variable Pages à définir : `API_ORIGIN` (défaut = service Railway connu).
+- Vérifié dans un simulateur Pages (racine publiée + ASSETS + functions) :
+  `/` 200 page de jumelage, CSS/JS/photo 200, `/api/servers` 200,
+  `/api/pair` POST 200 avec corps, `/index.js`, `/README.md`,
+  `/railway.json` → 404. Bot intact (health/site/api/photo, 0 erreur).
+- Pas besoin de toucher aux réglages Cloudflare : le correctif vit dans le
+  dépôt, un simple redéploiement Pages suffit.
