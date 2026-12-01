@@ -233,3 +233,19 @@
   `/railway.json` → 404. Bot intact (health/site/api/photo, 0 erreur).
 - Pas besoin de toucher aux réglages Cloudflare : le correctif vit dans le
   dépôt, un simple redéploiement Pages suffit.
+
+## 2026-12-01 (16) — Pages en production : vérifié de bout en bout
+- Déploiement Cloudflare Pages actif sur `dentsu-mini-bot.pages.dev` avec
+  `API_ORIGIN` défini : `/` 200 (page de jumelage), `/style.css`, `/app.js`,
+  `/terms.txt`, `/assets/*` 200 ; `/index.js`, `/README.md`, `/railway.json`
+  404 (code source masqué).
+- Chiffres d'occupation identiques entre Railway direct et pages.dev
+  (5/1/3/2 utilisés) : le relais transmet bien les réponses sans les mettre
+  en cache, donc la porte des serveurs est à jour.
+- POST traversant vérifié : numéro invalide → `phoneInvalid` 400, serveur
+  absent → `serverRequired` 400 (le corps JSON arrive jusqu'au bot).
+- Attention diagnostic : `check_preview` bloque les domaines externes, donc
+  les chiffres y apparaissent à 20/20 (valeurs de secours de `loadServers`).
+  Ce n'est PAS un bug : en local sur le serveur, la grille affiche 15/19/17/18.
+  Pour tester l'UI, lancer le bot sur le port 3000 avec un `servers.json`
+  garni et passer par la preview du workspace.
