@@ -193,3 +193,19 @@
   plus d'accueil mais Goodbye intact ; goodbye off → l'inverse ; `.welcome`
   sans argument affiche l'état des deux. Persistance confirmée après
   rechargement du module (simulation de redémarrage).
+
+## 2026-12-01 (14) — Hébergement du site sur Cloudflare Pages
+- Le bot ne peut PAS tourner sur Cloudflare Pages : Baileys garde une
+  WebSocket permanente + écrit les sessions sur disque, Pages ne sert que du
+  statique et des Functions éphémères. Le frontend, lui, peut y aller.
+- `functions/api/[[path]].js` : Function Pages qui relaie `/api/*` vers
+  Railway. Elle transmet la vraie IP du visiteur (`x-forwarded-for` =
+  `cf-connecting-ip`) pour ne pas casser la limitation de débit par IP du bot,
+  conserve la méthode, le corps JSON et la query string, renvoie 502 JSON
+  lisible si Railway est injoignable.
+- Variable à définir sur Pages : `API_ORIGIN`. Réglages Pages : build output
+  directory = `web` (racine du dépôt), donc `web/app.js` reste inchangé
+  (appels relatifs `/api/...`).
+- Vérifié avec un serveur local simulant Railway : GET `/api/servers`,
+  POST `/api/pair` (corps transmis), `/api/qr/<id>?x=1`, et 502 si upstream KO.
+- `vercel.json` reste en place : les deux hébergements peuvent cohabiter.
