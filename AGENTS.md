@@ -137,3 +137,23 @@
   1.x publiée, tarball = package.json + README vides) et l'avis OSV
   MAL-2026-19975 le classe comme code malveillant. Le projet reste sur
   `7.0.0-rc14`, la dernière version officielle.
+
+## 2026-12-01 (11) — Baileys = gifted-baileys 2.5.8 + jumelage fiable
+- `package.json` : `"@whiskeysockets/baileys": "npm:gifted-baileys@2.5.8"`.
+  Le fork demandé au départ, `npm:xzcbailz`, est un paquet vide (aucune version
+  1.x) et signalé malveillant (OSV MAL-2026-19975) : ne jamais le remettre.
+  `gifted-baileys` garde les mêmes exports (makeWASocket, useMultiFileAuthState,
+  Browsers, DisconnectReason, generateWAMessageFromContent, downloadMediaMessage…),
+  donc aucun `require` n'a changé.
+- Cause du « ❌ Pairing error: Connection Closed » (Telegram et site) : le code
+  était demandé 3 s après la création du socket, sans attendre `connection: open`.
+  Désormais : attente du signal « prêt » (open ou QR), 4 essais avec pauses,
+  livraison unique par session, message lisible au lieu de l'erreur technique,
+  et redemande autorisée seulement si le code précédent a plus de 60 s.
+  Les maps de suivi sont indexées par DOSSIER (`server-N/numéro`).
+- `PAIRING_TIMEOUT_MS` du site passé à 45 s (30 s coupaient la demande en plein essai)
+  et `/api/pair` renvoie la vraie raison de l'échec.
+- Vérifié : boot complet (health, site, photo, /api/servers), menu + carte photo
+  avec gifted-baileys, code fixe DENTSU11 accepté, 4 scénarios de jumelage simulés.
+  Le sandbox reçoit « 405 » de WhatsApp (réseau bloqué), y compris avec le paquet
+  officiel : le jumelage réel ne peut être validé que sur Railway.
