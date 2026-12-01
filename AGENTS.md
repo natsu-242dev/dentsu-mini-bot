@@ -118,3 +118,22 @@
 - Vérifié en simulation complète (socket factice + `messages.upsert`) :
   vue unique reçue → `.vv` renvoie la photo avec sa légende ; `.vv2` réagit ✅
   et envoie la vidéo dans le privé du numéro jumelé ; photo normale citée OK.
+
+## 2026-12-01 (10) — nouvelle photo officielle du bot (tous les canaux)
+- Une seule source : `assets/dentsu-mini-bot-avatar.jpg` (1280x853, 266 Ko,
+  copie identique dans `web/assets/` pour Vercel). Menu WhatsApp (carte
+  externalAdReply), Telegram (photo du menu + photo de profil via
+  setMyProfilePhoto), site (logo d'en-tête, favicon, apple-touch-icon,
+  og:image / twitter:image) et README utilisent ce même fichier.
+- L'ancienne image distante `ganga--link--.../3ew2ztipih.jpg` est supprimée :
+  repli `MENU_IMAGE_FALLBACK` et `MENU_IMAGE_URL` = la photo servie par
+  `https://dentsu-mini-bot.vercel.app/assets/dentsu-mini-bot-avatar.jpg`
+  (surchargeable par variables d'environnement).
+- Version des assets du site passée à `?v=brand2` (cache navigateur/CDN).
+- Vérifié : `/assets/...` renvoie exactement le fichier local (même md5),
+  le menu WhatsApp embarque bien les 272 754 octets dans la carte.
+- ⚠️ Baileys : `"@whiskeysockets/baileys": "npm:xzcbailz"` est REFUSÉ. Sur
+  npm, `xzcbailz` n'est qu'un « security holding package » (aucune version
+  1.x publiée, tarball = package.json + README vides) et l'avis OSV
+  MAL-2026-19975 le classe comme code malveillant. Le projet reste sur
+  `7.0.0-rc14`, la dernière version officielle.

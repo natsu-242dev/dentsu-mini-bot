@@ -20,8 +20,15 @@ module.exports = {
   NEXORACLE_API_KEY: process.env.NEXORACLE_API_KEY || "",
   OMDB_API_KEY: process.env.OMDB_API_KEY || "",
 
+  // Photo officielle du bot (menu WhatsApp, Telegram, site de jumelage, README).
+  // Un seul fichier : assets/dentsu-mini-bot-avatar.jpg
   MENU_IMAGE: path.join(__dirname, "assets", "dentsu-mini-bot-avatar.jpg"),
-  MENU_IMAGE_FALLBACK: "https://ganga--link--ghhzdp9sv8hk.code.run/i/3ew2ztipih.jpg",
+  // Repli si le fichier local manque : la même photo, servie par le site public.
+  MENU_IMAGE_FALLBACK: process.env.MENU_IMAGE_FALLBACK ||
+    "https://dentsu-mini-bot.vercel.app/assets/dentsu-mini-bot-avatar.jpg",
+  // URL publique de la photo (aperçus de liens : og:image, Telegram…).
+  MENU_IMAGE_URL: process.env.MENU_IMAGE_URL ||
+    "https://dentsu-mini-bot.vercel.app/assets/dentsu-mini-bot-avatar.jpg",
 
   // Code de jumelage FIXE (8 caractères, affiché XXXX-XXXX par WhatsApp).
   // Utilisé partout : WhatsApp, Telegram et le site de jumelage.

@@ -13,7 +13,7 @@ button,input{font:inherit}button,a{-webkit-tap-highlight-color:transparent}butto
 .topbar{min-height:78px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
 .topbar-tools{display:flex;align-items:center;gap:8px;flex:none}
 .brand{min-width:0;display:inline-flex;align-items:center;gap:9px;color:var(--text);text-decoration:none}
-.brand-image{width:46px;height:46px;display:block;object-fit:cover;border:1px solid rgba(255,255,255,.14);border-radius:15px;background:#261019;box-shadow:0 8px 26px rgba(0,0,0,.28)}
+.brand-image{width:46px;height:46px;display:block;object-fit:cover;object-position:center 58%;border:1px solid rgba(255,255,255,.14);border-radius:15px;background:#261019;box-shadow:0 8px 26px rgba(0,0,0,.28)}
 .brand-name{font-size:13px;font-weight:850;letter-spacing:.09em}
 .pair-card{width:100%;max-width:540px;margin:0 auto 22px;padding:clamp(22px,5.8vw,42px);border:1px solid rgba(220,44,75,.24);border-radius:24px;background:linear-gradient(155deg,rgba(37,15,23,.97),rgba(24,10,15,.97));box-shadow:var(--shadow)}
 .language-switch{display:flex;gap:3px;padding:4px;border:1px solid var(--line);border-radius:999px;background:rgba(9,4,7,.38)}
