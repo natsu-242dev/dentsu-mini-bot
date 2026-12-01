@@ -173,3 +173,23 @@
   `/api/pair` réel → code `DENT-SU11` livré en HTTP 200, 0 code dans les logs,
   menu en UN seul message avec photo via le vrai Baileys, boutons construits.
   Test de déclenchement avec un faux module injecté : 0 appel avant `qr`, 1 après.
+
+## 2026-12-01 (13) — Welcome / Goodbye réellement activés par défaut
+- Défaut = ON pour les deux : un groupe qui ajoute le bot accueille ses
+  nouveaux membres et annonce les départs sans aucune configuration.
+  `isWelcomeOn` / `isGoodbyeOn` ne renvoient false que sur une valeur
+  explicitement coupée.
+- Chaque type se coupe séparément : `.welcome off` arrête seulement les
+  accueils, `.goodbye off` seulement les départs (alias `.bye`).
+- Les deux réglages sont maintenant ÉCRITS dans `DATA_DIR/group-settings.json`
+  (clés `welcome` / `goodbye`, valeur `{ on, by, at }`). Avant, `setWelcome` /
+  `setGoodbye` ne sauvegardaient rien : le « off » revenait à ON après un
+  redémarrage Railway. Les anciennes valeurs booléennes restent lisibles.
+- L'événement `group-participants.update` lit le bon interrupteur selon
+  l'action (`add`/`invite` vs `remove`/`leave`) au lieu d'un booléen commun.
+- `ctx.senderNumber` ajouté aux commandes du REGISTRY pour tracer qui a
+  changé le réglage.
+- Vérifié avec un faux socket : défaut → Welcome puis Goodbye ; welcome off →
+  plus d'accueil mais Goodbye intact ; goodbye off → l'inverse ; `.welcome`
+  sans argument affiche l'état des deux. Persistance confirmée après
+  rechargement du module (simulation de redémarrage).

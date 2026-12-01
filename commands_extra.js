@@ -594,21 +594,55 @@ reg(["antilinkkick"], (ctx) => {
   ctx.reply({ text: `Usage: ${config.PREFIX}antilinkkick on  /  ${config.PREFIX}antilinkkick off` });
 }, "GROUP", "Anti-link kick on/off");
 
-reg(["welcome"], (ctx) => {
-  if (!requireGroupAdmin(ctx)) return;
-  const sub = (ctx.args[0] || "").toLowerCase();
-  if (sub === "on")  { state.setWelcome(ctx.jid, true);  return ctx.reply({ text: "💕 Welcome *ON*." }); }
-  if (sub === "off") { state.setWelcome(ctx.jid, false); return ctx.reply({ text: "👋 Welcome *OFF*." }); }
-  ctx.reply({ text: `Usage: ${config.PREFIX}welcome on/off  —  current: *${state.isWelcomeOn(ctx.jid) ? "ON" : "OFF"}*` });
-}, "GROUP", "Welcome on/off");
+// ── Accueil / départ ────────────────────────────────────────────
+// Les deux sont ACTIFS PAR DÉFAUT : un groupe qui ajoute le bot accueille ses
+// membres et dit au revoir aux partants sans rien configurer. Chaque groupe
+// peut couper l'un SANS toucher à l'autre, et le choix est enregistré dans
+// DATA_DIR/group-settings.json (il survit aux redémarrages de Railway).
+function greetingStatusText(jid) {
+  const welcome = state.isWelcomeOn(jid);
+  const goodbye = state.isGoodbyeOn(jid);
+  return [
+    "╭━〔 *GREETINGS* 〕━┈⊷",
+    `┃ 🎉 Welcome : *${welcome ? "ON" : "OFF"}*`,
+    `┃ 👋 Goodbye : *${goodbye ? "ON" : "OFF"}*`,
+    "╰──────────────⊷",
+    `➠ ${config.PREFIX}welcome on   /   ${config.PREFIX}welcome off`,
+    `➠ ${config.PREFIX}goodbye on   /   ${config.PREFIX}goodbye off`,
+    "➠ Each group keeps its own setting.",
+  ].join("\n");
+}
 
-reg(["goodbye","bye"], (ctx) => {
+function greetingToggle(ctx, kind) {
   if (!requireGroupAdmin(ctx)) return;
   const sub = (ctx.args[0] || "").toLowerCase();
-  if (sub === "on")  { state.setGoodbye(ctx.jid, true);  return ctx.reply({ text: "💔 Goodbye *ON*." }); }
-  if (sub === "off") { state.setGoodbye(ctx.jid, false); return ctx.reply({ text: "👋 Goodbye *OFF*." }); }
-  ctx.reply({ text: `Usage: ${config.PREFIX}goodbye on/off  —  current: *${state.isGoodbyeOn(ctx.jid) ? "ON" : "OFF"}*` });
-}, "GROUP", "Goodbye on/off");
+  const isWelcome = kind === "welcome";
+  const on = isWelcome ? state.isWelcomeOn(ctx.jid) : state.isGoodbyeOn(ctx.jid);
+  const set = (value) => (isWelcome ? state.setWelcome(ctx.jid, value, ctx.senderNumber) : state.setGoodbye(ctx.jid, value, ctx.senderNumber));
+
+  if (["on", "enable", "1", "activé", "active", "true"].includes(sub)) {
+    if (on) return ctx.reply({ text: `ℹ️ ${isWelcome ? "Welcome" : "Goodbye"} is already *ON*.` });
+    set(true);
+    return ctx.reply({
+      text: isWelcome
+        ? "🎉 *Welcome ON* — new members will be greeted in this group."
+        : "👋 *Goodbye ON* — leaving members will be announced in this group.",
+    });
+  }
+  if (["off", "disable", "0", "désactivé", "desactive", "false"].includes(sub)) {
+    if (!on) return ctx.reply({ text: `ℹ️ ${isWelcome ? "Welcome" : "Goodbye"} is already *OFF*.` });
+    set(false);
+    return ctx.reply({
+      text: isWelcome
+        ? "🔕 *Welcome OFF* — no more welcome messages here. Goodbye stays unaffected."
+        : "🔕 *Goodbye OFF* — no more goodbye messages here. Welcome stays unaffected.",
+    });
+  }
+  ctx.reply({ text: greetingStatusText(ctx.jid) });
+}
+
+reg(["welcome"], (ctx) => greetingToggle(ctx, "welcome"), "GROUP", "Welcome on/off (on by default)");
+reg(["goodbye", "bye"], (ctx) => greetingToggle(ctx, "goodbye"), "GROUP", "Goodbye on/off (on by default)");
 
 reg(["antispam"], (ctx) => {
   if (!requireGroupAdmin(ctx)) return;
