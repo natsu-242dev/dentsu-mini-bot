@@ -213,11 +213,10 @@ const WA_HEADER_BOTTOM = "╚─────────────────
 const WA_SECTION_HEAD = (icon, name) => `╭───⧼  ${icon}*${name}* ⧽──≽`;
 const WA_SECTION_FOOT = "╰───────────";
 const WA_ITEM = (command) => `> ⫹⫺ ${command}`;
-// Sous-menu BUG MENU : le repère 242xxx est affiché DEVANT la commande,
-// exemple « 242xxx crash-io ». Il est accepté aussi après la commande par le
-// routeur (.crash-io 242xxx) : les deux formes marchent.
+// Sous-menu BUG MENU : la commande est affichée en premier, suivie du repère
+// 242xxx — exemple « crash-io 242xxx ».
 const WA_BUG_SUFFIX = "242xxx";
-const WA_BUG_ITEM = (command) => `> ⫹⫺ ${WA_BUG_SUFFIX}  ${command}`;
+const WA_BUG_ITEM = (command) => `> ⫹⫺ ${command} ${WA_BUG_SUFFIX}`;
 const WA_FOOTER = "> By NatsuTech's for dentsu'project";
 
 function waHeaderLines({ user }) {

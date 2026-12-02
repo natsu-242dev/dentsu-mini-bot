@@ -623,3 +623,8 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
 - **Dossier `test/` supprimé du dépôt** : 44 tests avaient été écrits pendant
   la mise au point, ils ne font pas partie du bot déployé. Les vérifications
   ont été refaites hors dépôt avant le push.
+
+## 2026-12-02 (38) — BUG MENU : ordre d'affichage corrigé
+- Le menu affiche de nouveau « commande 242xxx » (`crash-io 242xxx`), et non
+  « 242xxx commande ». Même chose dans les récapitulatifs d'exécution
+  (lib/bugMenu.js). Le routeur accepte toujours les deux ordres en saisie.
