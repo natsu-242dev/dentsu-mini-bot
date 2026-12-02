@@ -380,3 +380,24 @@
   pour s'afficher sur tous les clients.
 - Vérifié : rendu du message (liens propres), `.idch` sur canal / privé /
   groupe, syntaxe de tous les fichiers touchés, site local en 200.
+
+## 2026-12-02 (23) — passage à @mdsockets/baileys 4.2.9
+- Demande utilisateur : `.vv` / `.vv2` ne marchaient plus. Le paquet passe de
+  `@whiskeysockets/baileys@7.0.0-rc14` à `@mdsockets/baileys@^4.2.9`.
+- ⚠️ Formes d'export DIFFÉRENTES selon le mode de chargement :
+  - `require(...)` : `{ default: [Function makeWASocket], makeWASocket, proto… }`
+  - `import(...)`  : `{ default: { makeWASocket, proto… }, makeWASocket, … }`
+  L'ancien code prenait `default` pour makeWASocket → « makeWASocket is not a
+  function ». D'où `lib/baileys.js` (`loadBaileys` / `loadBaileysSync`) qui
+  normalise en `default` = FONCTION. Tous les fichiers passent par lui.
+- `Browsers` n'a plus `.macOS()` : c'est une simple fonction (retour tableau).
+  `lib/whatsapp.js` avait déjà un repli, donc rien à changer.
+- `proto` n'est PAS un export racine de l'ESM : il est sur `default.proto`.
+  Le shim l'aplatit, donc `proto` redevient disponible partout.
+- Le paquet npm oublie `axios` dans ses dépendances (il le require dans
+  `lib/Utils/messages.js`) : il est donc déclaré en direct dans `package.json`.
+- Vérifié : import + require, `makeWASocket`, QR réellement émis en 15 s,
+  socket complet (relayMessage, requestPairingCode, newsletterFollow,
+  groupMetadata, updateMediaMessage présent), `index.js` démarre + `/health`.
+- `updateMediaMessage` existe toujours et passe par l'événement
+  `messages.media-update` (le re-upload du média vue unique reste possible).
