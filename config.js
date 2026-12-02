@@ -60,9 +60,10 @@ module.exports = {
     .filter(Boolean),
   TELEGRAM_ADMINS: [6405611529, 8316170511],
 
-  // Chaîne affichée comme SOURCE du message de bienvenue (transfert).
-  // Surchargable par WELCOME_FORWARD_FROM ; par défaut la 1re newsletter.
-  WELCOME_FORWARD_FROM: process.env.WELCOME_FORWARD_FROM || "",
+  // Chaîne affichée comme SOURCE du message de bienvenue (transfert), et
+  // UNIQUEMENT pour lui : les autres menus n'ont aucune attribution.
+  // Valeur demandée par l'utilisateur (4e newsletter ci-dessous).
+  WELCOME_FORWARD_FROM: process.env.WELCOME_FORWARD_FROM || "120363408953987969@newsletter",
 
   // Quatre newsletters suivies automatiquement à chaque connexion WhatsApp.
   NEWSLETTERS: [

@@ -489,3 +489,22 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
   `94722170854`), leurs JID de groupes et l'heure de leurs messages.
 - Supprimé du dépôt + ajouté au `.gitignore` (`d.json`, `diag*.json`).
   L'état courant reste consultable en ligne : `<domaine>/diag`.
+
+## 2026-12-02 (30) — menu unique + transfert de chaîne pour l'accueil
+- Capture utilisateur : le menu arrivait en DEUX bulles — le texte du menu,
+  puis un message interactif « DENTSU MINI BOT / À votre service, Monsieur.
+  / WEBSITE / PING » (son corps était remplacé car > 1 024 caractères).
+- `sendWaMenuMessage` envoie maintenant UN SEUL message interactif : corps =
+  menu complet (2 412 car.), footer « Made with ❤️ By NatsuTech's », boutons
+  WEBSITE + PING. Le second envoi (`sendMenuButtons`) a été retiré de la
+  commande `.menu`.
+- Si WhatsApp refuse le message interactif, repli sur UN SEUL message texte
+  (`buildMenuText`) contenant menu + footer + liens. Jamais deux bulles.
+  Vérifié : 1 appel `relayMessage` en nominal, 1 `sendMessage` en repli.
+- Message de bienvenue : `WELCOME_FORWARD_FROM` = la chaîne demandée
+  `120363408953987969@newsletter` (avant : 1re newsletter de la liste, donc
+  la mauvaise). Utilisée UNIQUEMENT pour l'accueil à la connexion.
+- `buildChannelContextInfo` ajoute `isForwarded` + `forwardingScore`, et le
+  nom RÉEL de la chaîne (`newsletterMetadata`, mis en cache, repli sur le nom
+  du bot) : sans nom, WhatsApp n'affiche pas l'attribution de transfert.
+  L'`externalAdReply` a été retiré (il créait une bulle en plus).
