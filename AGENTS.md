@@ -584,3 +584,42 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
 - Sessions WhatsApp : rien à changer. `DATA_DIR` non défini → les sessions
   vivent dans le conteneur (`auth_info/`), donc un redéploiement les efface
   et le bot doit être rejumelé. C'est le comportement voulu par l'utilisateur.
+
+## 2026-12-02 (36) — BUG MENU : nouveaux noms + comportements réels
+- Renommages (les anciens noms restent des ALIAS hors menu) :
+  crash→crash-io, delay-ghost→delay-ui, delayhard→void-crash,
+  forceclose→fc-close, invisible→darkinv, io-ghost→spam-pair,
+  melange-ui→crash-andro.
+- Chaque profil porte un `style` / `pace` utilisé par `lib/bugMenuRunner.js` :
+  • crash-io    : fiches contact à NOTE volumineuse (lignes IO).
+  • delay-ui    : positions, pause longue (delay 260 ms).
+  • void-crash  : charges VIDES (nom/adresse/légende = U+200B) + `pace:"ramp"`
+                  (le délai augmente à chaque envoi).
+  • fc-close    : rafale courte + message « Šëššïøñ Člöšëd ».
+  • darkinv     : messages sans aucun caractère affichable.
+  • spam-pair   : `pace:"burst"` → deux envois collés par tour.
+  • crash-andro : vCard avec X-ANDROID-PACKAGE/ACTIVITY/INTENT + positions.
+- `242xxx` est maintenant affiché DEVANT le nom dans le menu, et le routeur
+  l'accepte avant ou après (`.242xxx crash-io`, `.crash-io 242xxx`).
+- **Bug corrigé** : `lib/whatsapp.js` bloquait `crash-io` / `fc-close` dans une
+  liste de commandes « sans effet » située AVANT le REGISTRY → elles étaient
+  totalement muettes. Seuls `kill-gc`, `nullgc`, `spam` restent bloqués.
+- Tests : `test/bugMenu.test.js` (11 tests). `BUG_MENU_TEST=1` supprime les
+  pauses et les appels réseau de carte pour garder la suite rapide.
+
+## 2026-12-02 (37) — 4 langues + accueil multilingue, dossier test retiré
+- **Langues** (`lib/i18n.js`) : fr, en, **ln (lingala)**, **es (espagnol)**.
+  `.lang` (alias `language`, `langue`, `idioma`) affiche les 4 choix, accepte
+  les codes, les noms de langue et les locales (`es-ES`).
+- **Français par défaut à la connexion** : `i18n.resetOnConnect()` est appelé
+  dans `connection.update === "open"`. Une session neuve (nouveau jumelage,
+  redéploiement) repart en français, accueil compris. Dès que l'utilisateur a
+  choisi avec `.lang`, le fichier contient `langChosen: true` et son choix est
+  conservé aux reconnexions.
+- La langue s'applique maintenant à : menu (en-tête + nom de langue), écran
+  de chargement, message d'accueil de connexion (`buildConnectWelcome`),
+  messages d'accueil/départ de groupe et **format de date** (`getLocale`).
+- `.lang` est visible dans TOOL / HELP du menu.
+- **Dossier `test/` supprimé du dépôt** : 44 tests avaient été écrits pendant
+  la mise au point, ils ne font pas partie du bot déployé. Les vérifications
+  ont été refaites hors dépôt avant le push.

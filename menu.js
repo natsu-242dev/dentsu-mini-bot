@@ -10,10 +10,11 @@
 
 const config = require("./config");
 const { spawnSync } = require("child_process");
+const i18n = require("./lib/i18n");
 
 const SMALL_CAPS = { a: "ᴀ", b: "ʙ", c: "ᴄ", d: "ᴅ", e: "ᴇ", f: "ꜰ", g: "ɢ", h: "ʜ", i: "ɪ", j: "ᴊ", k: "ᴋ", l: "ʟ", m: "ᴍ", n: "ɴ", o: "ᴏ", p: "ᴘ", q: "ǫ", r: "ʀ", s: "ꜱ", t: "ᴛ", u: "ᴜ", v: "ᴠ", w: "ᴡ", x: "x", y: "ʏ", z: "ᴢ" };
 function smallCaps(value) { return String(value ?? "").replace(/[A-Za-z]/g, (letter) => SMALL_CAPS[letter.toLowerCase()] || letter); }
-const CURATED_COMMANDS = new Set(["menu","help","ping","alive","runtime","uptime","infobot","owner","pair","setpp","ban","unban","block","unblock","self","public","approuveall","play","song","tiktok","fb","ytmp4","ytmp3","apk","instagram","gitclone","mediafire","spotify","movie","yts","ytsearch","shorturl","qrcode","say","bible","tourl","vv","vv2","toimg","tomp3","sticker","s","photo","stiker","getpp","hidetag","tagall","tagadmin","getalladmins","groupinfo","promote","demote","kick","kickall","kickall2","mute","unmute","open","close","join","left","add","creategroup","resetlink","grouplink","listadmins","members","antilink","welcome","tag","glitchtext","writetext","advancedglow","typographytext","pixelglitch","neonglitch","flagtext","flag3dtext","logomaker","cartoonstyle","watercolortext","blackpinklogo","gradienttext","gfx","gfx2","gfx3","ai","gpt","bot","ask","natsu","rps","guess","coin","dice","hangman","tictactoe","joke","truth","dare","advice","funfact","dog","cat","meme","trivia","weather","translate","lyrics","auto-react","idch","fancy","genpass","calculate","wiki","dictionary","time","recipe","book","remind","myip","iplookup","currency","sciencefact","rejecteall","approve","reject","antispam","antibot","antitag","antidelete","antidemote","statusgc","bugmenu","bug","bugreport","report","menuhelp","lang","idch","fancy","blague","compliment","wallpapers","textmaker","delay-ghost","forceclose","delayhard","io-ghost","melange-ui","invisible","crash"]);
+const CURATED_COMMANDS = new Set(["menu","help","ping","alive","runtime","uptime","infobot","owner","pair","setpp","ban","unban","block","unblock","self","public","approuveall","play","song","tiktok","fb","ytmp4","ytmp3","apk","instagram","gitclone","mediafire","spotify","movie","yts","ytsearch","shorturl","qrcode","say","bible","tourl","vv","vv2","toimg","tomp3","sticker","s","photo","stiker","getpp","hidetag","tagall","tagadmin","getalladmins","groupinfo","promote","demote","kick","kickall","kickall2","mute","unmute","open","close","join","left","add","creategroup","resetlink","grouplink","listadmins","members","antilink","welcome","tag","glitchtext","writetext","advancedglow","typographytext","pixelglitch","neonglitch","flagtext","flag3dtext","logomaker","cartoonstyle","watercolortext","blackpinklogo","gradienttext","gfx","gfx2","gfx3","ai","gpt","bot","ask","natsu","rps","guess","coin","dice","hangman","tictactoe","joke","truth","dare","advice","funfact","dog","cat","meme","trivia","weather","translate","lyrics","auto-react","idch","fancy","genpass","calculate","wiki","dictionary","time","recipe","book","remind","myip","iplookup","currency","sciencefact","rejecteall","approve","reject","antispam","antibot","antitag","antidelete","antidemote","statusgc","bugmenu","bug","bugreport","report","menuhelp","lang","idch","fancy","blague","compliment","wallpapers","textmaker","crash-io","delay-ui","void-crash","fc-close","darkinv","spam-pair","crash-andro"]);
 
 
 function uptime(sec) {
@@ -76,13 +77,13 @@ const SECTIONS = [
     "hentai","waifu","neko","trap","blowjob","paptt",
   ]},
   { icon: "🩸", name: "BUG MENU", items: [
-    "delay-ghost","forceclose","delayhard","io-ghost","melange-ui","invisible","crash",
+    "crash-io","delay-ui","void-crash","fc-close","darkinv","spam-pair","crash-andro",
   ]},
   { icon: "🩸", name: "BUG", items: [
     "bugmenu","bug","bugreport","report",
   ]},
   { icon: "ℹ️", name: "TOOL / HELP", items: [
-    "idch","react-ch","auto-react","jid","dictionary","getpp","wiki","aiimg","qc","readqr",
+    "lang","idch","react-ch","auto-react","jid","dictionary","getpp","wiki","aiimg","qc","readqr",
     "genpass","myip","iplookup","currency","time","recipe","horoscope","book",
     "remind","mathfact","sciencefact","calculate","weather",
   ]},
@@ -212,21 +213,24 @@ const WA_HEADER_BOTTOM = "╚─────────────────
 const WA_SECTION_HEAD = (icon, name) => `╭───⧼  ${icon}*${name}* ⧽──≽`;
 const WA_SECTION_FOOT = "╰───────────";
 const WA_ITEM = (command) => `> ⫹⫺ ${command}`;
-// Sous-menu BUG MENU : le numéro 242xxx est affiché APRÈS la commande.
-// Exemple : « delay-ghost 242xxx ».
+// Sous-menu BUG MENU : le repère 242xxx est affiché DEVANT la commande,
+// exemple « 242xxx crash-io ». Il est accepté aussi après la commande par le
+// routeur (.crash-io 242xxx) : les deux formes marchent.
 const WA_BUG_SUFFIX = "242xxx";
-const WA_BUG_ITEM = (command) => `> ⫹⫺ ${command} ${WA_BUG_SUFFIX}`;
+const WA_BUG_ITEM = (command) => `> ⫹⫺ ${WA_BUG_SUFFIX}  ${command}`;
 const WA_FOOTER = "> By NatsuTech's for dentsu'project";
 
 function waHeaderLines({ user }) {
+  // L'en-tête suit la langue choisie avec `.lang` (fr / en / ln / es).
   return [
     "      *DENTSU MINI BOT*",
     "",
-    "➠ ᴍᴏᴅᴇ : Public",
-    "➠ ᴄʀᴇᴀᴛᴏʀ : natsu",
-    "➠ ᴠᴇʀꜱɪᴏɴ : Lasted",
-    `➠ ᴜᴘᴛɪᴍᴇ : ${uptime(process.uptime())}`,
-    `➠ ᴜꜱᴇʀ : ${smallCaps(user)}`,
+    `➠ ${i18n.t("menu.mode")} : ${i18n.t("menu.public")}`,
+    `➠ ${i18n.t("menu.creator")} : natsu`,
+    `➠ ${i18n.t("menu.version")} : Lasted`,
+    `➠ ${i18n.t("menu.uptime")} : ${uptime(process.uptime())}`,
+    `➠ ${i18n.t("menu.user")} : ${smallCaps(user)}`,
+    `➠ ${i18n.t("menu.language")} : ${(i18n.LANG_META[i18n.getLang()] || {}).name || i18n.getLang()}`,
   ];
 }
 

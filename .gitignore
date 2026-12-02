@@ -31,3 +31,6 @@ diag*.json
 # Fichiers des vues uniques gardés côté bot (lib/viewOnceFiles.js) :
 # contenu temporaire, jamais dans le dépôt.
 viewonce/
+
+# Rapports de tests générés localement
+test-results/

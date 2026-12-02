@@ -355,23 +355,33 @@ reg(["public"], (ctx) => {
   ctx.reply({ text: i18n.t("mode.public") });
 }, "OWNER", "Ouvrir le bot à tout le monde");
 
-// ── LANGUE : `.lang fr` / `.lang en` (persistant) ──────────────
-reg(["lang", "language"], (ctx) => {
+// ── LANGUE : `.lang fr` / `en` / `ln` / `es` (persistant) ──────
+// La langue par défaut est le FRANÇAIS ; c'est l'utilisateur qui choisit
+// ensuite. Le choix est enregistré et conservé aux reconnexions.
+reg(["lang", "language", "langue", "idioma"], (ctx) => {
   // Seule la personne jumelée au bot peut changer la langue : sinon
   // n'importe quel utilisateur public la changerait pour tout le monde.
   if (!ctx.isOwner) return ctx.reply({ text: i18n.t("lang.ownerOnly") });
   const wanted = (ctx.args[0] || "").trim();
-  const current = i18n.getLang();
   if (!wanted) {
+    const current = i18n.getLang();
+    const meta = i18n.LANG_META[current] || { name: current, flag: "🌍" };
     return ctx.reply({
-      text: i18n.t("lang.usage") + "\n" + (current === "fr" ? "🇫🇷" : "🇬🇧"),
+      text: [
+        i18n.t("lang.usage"),
+        "",
+        i18n.t("lang.list"),
+        "",
+        `${meta.flag} ${meta.name}`,
+      ].join("\n"),
     });
   }
   const value = i18n.normalize(wanted);
   if (!value) return ctx.reply({ text: i18n.t("lang.bad") });
   i18n.setLang(value);
-  ctx.reply({ text: i18n.t("lang.changed") });
-}, "TOOL", "Language fr/en");
+  const meta = i18n.LANG_META[value] || { name: value, flag: "🌍" };
+  ctx.reply({ text: `${meta.flag} ${i18n.t("lang.changed")}` });
+}, "TOOL", "Language fr/en/ln/es");
 
 reg("speed", async (ctx) => {
   const t = Date.now();
@@ -1691,40 +1701,66 @@ const PREMIUM_TEXT = [
 // envoi vers un autre numéro.
 
 const BUG_PROFILES = {
-  "forceclose": {
-    theme: "FORCECLOSE", emoji: "⚡", count: 80, delay: 110,
+  // crash-io : beaucoup d'entrées/sorties. Fiches contact volumineuses
+  // (NOTE remplie de lignes IO), envoi rapide.
+  "crash-io": {
+    theme: "CRASH IO", emoji: "🧬", style: "io", count: 34, delay: 95,
     sequence: ["contact"],
   },
-  "delay-ghost": {
-    theme: "DELAY GHOST", emoji: "👻", count: 60, delay: 120,
+  // delay-ui : tout arrive lentement. Peu d'envois, pause longue : l'interface
+  // se fige par accumulation.
+  "delay-ui": {
+    theme: "DELAY UI", emoji: "⏳", style: "default", count: 26, delay: 260,
     sequence: ["location"],
   },
-  "delayhard": {
-    theme: "DELAY HARD", emoji: "⏳", count: 58, delay: 90,
-    sequence: ["contact", "contact", "location"],
+  // void-crash : des charges VIDES (nom, adresse, légende), et le délai
+  // augmente à chaque envoi jusqu'au blocage.
+  "void-crash": {
+    theme: "VOID CRASH", emoji: "🕳️", style: "void", pace: "ramp",
+    rampStep: 22, count: 22, delay: 120,
+    sequence: ["location", "contact"],
   },
-  "io-ghost": {
-    theme: "IO GHOST", emoji: "🛰️", count: 70, delay: 70,
-    sequence: ["location"],
+  // fc-close : rafale courte puis annonce de fermeture de session.
+  "fc-close": {
+    theme: "FC CLOSE", emoji: "⛔", style: "default", count: 18, delay: 60,
+    sequence: ["contact"], closing: true,
   },
-  "melange-ui": {
-    theme: "MELANGE UI", emoji: "🌀", count: 62, delay: 120,
+  // darkinv : messages totalement invisibles (aucun caractère affichable).
+  "darkinv": {
+    theme: "DARK INV", emoji: "🫥", style: "default", count: 24, delay: 80,
+    sequence: ["invisible"],
+  },
+  // spam-pair : chaque tour envoie une PAIRE collée (deux charges d'un coup).
+  "spam-pair": {
+    theme: "SPAM PAIR", emoji: "👥", style: "default", pace: "burst",
+    count: 14, delay: 55,
+    sequence: ["contact"],
+  },
+  // crash-andro : fiches au format Android (package, activité, intent) +
+  // positions, en alternance.
+  "crash-andro": {
+    theme: "CRASH ANDRO", emoji: "🤖", style: "android", count: 20, delay: 70,
     sequence: ["contact", "location"],
   },
-  "invisible": {
-    theme: "INVISIBLE", emoji: "🫥", count: 55, delay: 100,
-    sequence: ["location", "location", "contact"],
-  },
-  "crash": {
-    theme: "CRASH", emoji: "💀", count: 64, delay: 110,
-    sequence: ["contact", "location", "contact"],
-  },
+};
+
+// Anciens noms : ils continuent de fonctionner (personne ne se retrouve avec
+// une commande morte), mais n'apparaissent plus dans le menu.
+const BUG_ALIASES = {
+  "crash": "crash-io",
+  "io-ghost": "crash-io",
+  "delay-ghost": "delay-ui",
+  "delayhard": "void-crash",
+  "forceclose": "fc-close",
+  "invisible": "darkinv",
+  "melange-ui": "crash-andro",
+  "android": "crash-andro",
 };
 
 // Chaque commande devient une simple fonction async qui délègue
 // l'exécution à lib/bugMenuRunner.js (même architecture que le case.js).
 function bugMenuHandlerFor(command) {
-  const profile = BUG_PROFILES[command] || BUG_PROFILES.crash;
+  const profile = BUG_PROFILES[command] || BUG_PROFILES["crash-io"];
   const { runBugCommand } = require("./lib/bugMenuRunner");
 
   return async (ctx) => {
@@ -1768,6 +1804,11 @@ for (const command of Object.keys(BUG_PROFILES)) {
     "CRASH",
     `BUG MENU ${command} (${profile.count} envois, ${profile.theme})`,
   );
+}
+
+// Alias des anciens noms : même exécution, mais pas dans le menu.
+for (const [alias, target] of Object.entries(BUG_ALIASES)) {
+  reg(alias, bugMenuHandlerFor(target), "CRASH", `BUG MENU (alias de ${target})`);
 }
 
 
