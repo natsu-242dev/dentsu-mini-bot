@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://dentsu-mini-bot.vercel.app"><strong>🔗 Site de connexion / Pairing site →</strong> https://dentsu-mini-bot.vercel.app</a>
+  <a href="https://dentsu-mini-bot.pages.dev"><strong>🔗 Site de connexion / Pairing site →</strong> https://dentsu-mini-bot.pages.dev</a>
 </p>
 
 <p align="center">
@@ -35,7 +35,7 @@
 
 <p align="center">
   <a href="https://github.com/natsu-242dev/dentsu-mini-bot"><img src="https://img.shields.io/badge/GitHub-Source%20code-181717?logo=github&amp;logoColor=white" alt="Open source on GitHub" /></a>
-  <a href="https://t.me/DPLOIEMENT_DUN_BOT2"><img src="https://img.shields.io/badge/Telegram-Community-229ED9?logo=telegram&amp;logoColor=white" alt="Telegram community" /></a>
+  <a href="https://t.me/dentsu_mini_bot"><img src="https://img.shields.io/badge/Telegram-Community-229ED9?logo=telegram&amp;logoColor=white" alt="Telegram community" /></a>
   <a href="https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h"><img src="https://img.shields.io/badge/WhatsApp-Channel-25D366?logo=whatsapp&amp;logoColor=white" alt="WhatsApp channel" /></a>
 </p>
 
@@ -96,4 +96,4 @@ Released under the [MIT License](LICENSE).
 
 <strong>Built with care by NatsuTech's Dev 🇨🇬 · Alva'sDev </strong>
 
-[GitHub repository](https://github.com/natsu-242dev/dentsu-mini-bot) · [Telegram community](https://t.me/DPLOIEMENT_DUN_BOT2) · [WhatsApp channel](https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h)
+[GitHub repository](https://github.com/natsu-242dev/dentsu-mini-bot) · [Telegram community](https://t.me/dentsu_mini_bot) · [WhatsApp channel](https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h)
