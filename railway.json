@@ -7,6 +7,7 @@
   "deploy": {
     "startCommand": "npm start",
     "healthcheckPath": "/health",
+    "numReplicas": 1,
     "healthcheckTimeout": 300,
     "restartPolicyType": "ALWAYS",
     "restartPolicyMaxRetries": 10

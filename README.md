@@ -57,14 +57,14 @@ Dentsu Mini Bot pairs WhatsApp accounts through Telegram or its web pairing page
 1. Clone or download the repository.
 2. Install dependencies with <code>npm ci</code>.
 3. Copy <code>.env.example</code> to <code>.env</code> and set <code>TELEGRAM_BOT_TOKEN</code>.
-4. Start the bot with <code>npm start</code>.
+4. Start the bot with <code>npm start</code>. The pairing page and <code>/health</code> listen on port <code>8080</code> (override with <code>PORT</code>).
 5. On Telegram, send <code>/start</code>, then use <code>/pair &lt;international phone number&gt;</code>.
 
 <code>NEXORACLE_API_KEY</code> and <code>OMDB_API_KEY</code> are optional; they enable extra logo and movie features. Keep your <code>.env</code> private and never commit bot tokens or API keys.
 
 ## Deploy the frontend on Vercel
 
-Import this repository into Vercel and keep the project root at the repository root. The root `vercel.json` serves the static site from `web/` and forwards `/api/*` requests to the Railway service at `https://dentsu-mini-bot-production-638c8127.up.railway.app`. The bot and WhatsApp session storage remain on Railway. No frontend secret is required.
+Import this repository into Vercel and keep the project root at the repository root. The root `vercel.json` serves the static site from `web/` and forwards `/api/*` requests to the Railway service at `https://dentsu-mini-bot-production.up.railway.app`. The bot and WhatsApp session storage remain on Railway. No frontend secret is required.
 
 ## Deploy on Railway
 

@@ -19,7 +19,7 @@
 */
 
 // Adresse Railway de secours (celle du service dentsu-mini-bot).
-const DEFAULT_ORIGIN = "https://dentsu-mini-bot-production-638c8127.up.railway.app";
+const DEFAULT_ORIGIN = "https://dentsu-mini-bot-production.up.railway.app";
 
 // En-têtes du client qu'on ne doit PAS transmettre au serveur : ils
 // décriraient la connexion Cloudflare → Railway au lieu de l'utilisateur.
