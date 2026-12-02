@@ -387,7 +387,10 @@ reg(["bc", "broadcast"], async (ctx) => {
 reg("restart", (ctx) => {
   if (!ctx.isOwner) return ctx.reply({ text: "❌ Owner only." });
   ctx.reply({ text: "♻️ Restarting..." });
-  setTimeout(() => process.exit(0), 1500);
+  // Arrêt propre (fermeture du serveur web) puis Railway relance l'instance
+  // grâce à restartPolicyType ALWAYS. Un process.exit brut laissait le port
+  // occupé quelques secondes et la nouvelle instance échouait à démarrer.
+  setTimeout(() => require("./lib/runtime").shutdown("commande .restart"), 1500);
 }, "OWNER", "Restart");
 
 // ════════════════════════════════════════════════════════════════
