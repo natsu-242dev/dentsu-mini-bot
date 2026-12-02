@@ -436,3 +436,19 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
 - web/app.js : sous le code, rappel des deux causes côté téléphone
   (appareil déjà listé, limite de 4 appareils liés).
 - Vérifié : `npm start` OK, `/health`, `/api/servers`, `POST /api/pair`.
+
+## 2026-12-02 (26) — jumelage abandonné : plus de socket fantôme
+- Après redéploiement Railway, `/diag` montrait encore une session vivante
+  (`server-3/242000000000`, `hasCreds: false`) issue d'un code jamais saisi.
+- Cause : une demande de code dont l'appareil n'est jamais lié laissait le
+  socket ouvert. Il se reconnectait en boucle et occupait une place ; le
+  jumelage suivant tombait dessus et était refusé.
+- `PAIRING_ABANDON_MS` (3 min par défaut, réglable pour les tests) :
+  à l'échéance, socket fermé (`__retired`, aucune reconnexion), entrées de
+  code purgées, timers de reconnexion annulés, place du serveur libérée.
+  Annulé dès que la connexion s'ouvre.
+- `lib/web.js` : la place réservée `pair-<numéro>` n'est plus perdue quand un
+  code est délivré mais jamais confirmé (libération après 3 min).
+- Vérifié : abandon à 10 s → socket fermé, 0 session ; nouvelle demande juste
+  après → nouveau code ; 1re demande / attente 62 s / 2e demande → 2 codes
+  différents ; `npm start`, `/health`, `/api/pair` OK.
