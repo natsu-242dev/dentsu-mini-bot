@@ -926,7 +926,35 @@ reg(["hijack"], (ctx) => ctx.reply({ text: "💞 hijack — disabled for your sa
 // Dans une CHAÎNE, l'ancienne version répondait au numéro de l'auteur (donc
 // en privé) avec le JID du canal, et le message n'apparaissait pas dans la
 // chaîne. On affiche maintenant les deux : le canal et l'auteur éventuel.
-reg(["idch","chid","jid","getjid"], (ctx) => {
+// `.idch <lien de chaîne>` donne l'identifiant WhatsApp de la chaîne
+// (`...@newsletter`). Avant, la commande affichait seulement la discussion
+// courante : coller un lien de chaîne renvoyait donc le JID du privé, jamais
+// celui de la chaîne.
+// `.ceckid` / `.checkid` sont acceptés comme synonymes.
+reg(["idch","chid","ceckid","checkid","jid","getjid"], async (ctx) => {
+  const { parseChannelRef, isNewsletterJid, resolveNewsletter } = require("./newsletterId");
+  const target = parseChannelRef(ctx.text || "");
+
+  // 1) Un lien (ou un code) de chaîne a été fourni : on le convertit.
+  if (target) {
+    const found = await resolveNewsletter(ctx.natsu, target);
+    if (!found?.jid) {
+      return ctx.reply({
+        text: [
+          "❌ Identifiant de chaîne introuvable.",
+          "",
+          "Vérifie que le lien est complet, par exemple :",
+          "`.idch https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h`",
+        ].join("\n"),
+      });
+    }
+    const lines = [`🆔 *CHAÎNE*`, `\`${found.jid}\``];
+    if (found.name) lines.push("", `📛 Nom : *${found.name}*`);
+    if (!isNewsletterJid(target)) lines.push("", "✅ Lien converti en identifiant de chaîne.");
+    return ctx.reply({ text: lines.join("\n") });
+  }
+
+  // 2) Sans argument : identifiant de la discussion courante.
   const kind = ctx.jid.endsWith("@newsletter") ? "CHAÎNE"
     : ctx.jid.endsWith("@g.us") ? "GROUPE"
     : ctx.jid.endsWith("@broadcast") ? "DIFFUSION"
@@ -934,8 +962,11 @@ reg(["idch","chid","jid","getjid"], (ctx) => {
   const lines = [`🆔 *${kind}*`, `\`${ctx.jid}\``];
   if (ctx.isChannel && ctx.authorJid) lines.push("", `👤 Auteur : \`${ctx.authorJid}\``);
   else if (ctx.senderNumber) lines.push("", `👤 Auteur : +${ctx.senderNumber}`);
+  if (kind === "DISCUSSION") {
+    lines.push("", "💡 Pour une chaîne : `.idch <lien de la chaîne>`.");
+  }
   return ctx.reply({ text: lines.join("\n") });
-}, "TOOL", "ID channel/chat");
+}, "TOOL", "ID chaîne / discussion");
 reg(["react-ch","reactch","react"], async (ctx) => {
   const e = ctx.text || "❤️";
   try { await ctx.natsu.sendMessage(ctx.jid, { react: { text: e, key: ctx.m.key } }); }

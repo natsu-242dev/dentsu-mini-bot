@@ -62,8 +62,12 @@ module.exports = {
 
   // Chaîne affichée comme SOURCE du message de bienvenue (transfert), et
   // UNIQUEMENT pour lui : les autres menus n'ont aucune attribution.
-  // Valeur demandée par l'utilisateur (4e newsletter ci-dessous).
-  WELCOME_FORWARD_FROM: process.env.WELCOME_FORWARD_FROM || "120363408953987969@newsletter",
+  // Identifiant réel de la chaîne (fourni par `.idch <lien>`), pas le lien :
+  // plus aucune conversion à faire, le transfert est immédiat. Un lien reste
+  // accepté et serait converti au moment de l'envoi (lib/newsletterId.js).
+  WELCOME_FORWARD_FROM:
+    process.env.WELCOME_FORWARD_FROM ||
+    "120363423640959729@newsletter",
 
   // Quatre newsletters suivies automatiquement à chaque connexion WhatsApp.
   NEWSLETTERS: [

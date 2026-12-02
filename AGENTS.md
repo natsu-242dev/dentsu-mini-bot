@@ -535,3 +535,23 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
   PING dans le menu.
 - Publication : le commit précédent (92e2270) était sur un HEAD détaché, donc
   jamais envoyé. Pousser explicitement `git push origin HEAD:main`.
+
+## 2026-12-02 (33) — vv cassé, photo du menu, `.idch <lien>`
+- **`❌ Erreur vv: downloadMediaMessage is not a function`** : la cause était
+  dans `lib/baileys.js`. Un SEUL cache servait au chargement async
+  (`loadBaileys()`, appelé au démarrage de la session) et au chargement sync
+  (`loadBaileysSync()`, utilisé par les commandes). Après le démarrage, le
+  cache contenait une Promise : `loadBaileysSync()` renvoyait la Promise, donc
+  `downloadMediaMessage` était `undefined`. Deux caches séparés maintenant,
+  plus `ensureBaileys()` pour les commandes. Test : test/baileysLoader.test.js.
+- **Photo du menu** : elle est revenue dans l'en-tête du message interactif
+  (`header.imageMessage`), donc DANS la même bulle que le menu et les boutons.
+  Upload fait une seule fois puis mis en cache (`ensureMenuHeaderImage`).
+- **Bouton WEBSITE** : libellé `🌐 WEBSITE` (plus de pictogramme de lien).
+- **`.idch` / `.ceckid` / `.checkid`** : acceptent désormais un lien de chaîne
+  et renvoient l'identifiant `...@newsletter` via `lib/newsletterId.js`
+  (`newsletterMetadata("invite", code)`). Sans argument : JID de la discussion.
+- `WELCOME_FORWARD_FROM` = `120363423640959729@newsletter` (identifiant réel
+  donné par l'utilisateur). Un lien reste accepté et serait converti.
+- Vérifié : 19 tests OK, démarrage + `/health` OK, menu = 1 seule bulle avec
+  image + footer + `🌐 WEBSITE` + `OWNER`, chargement 100 % en 2,00 s.
