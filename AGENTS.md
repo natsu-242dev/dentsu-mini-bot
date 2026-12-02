@@ -452,3 +452,18 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
 - Vérifié : abandon à 10 s → socket fermé, 0 session ; nouvelle demande juste
   après → nouveau code ; 1re demande / attente 62 s / 2e demande → 2 codes
   différents ; `npm start`, `/health`, `/api/pair` OK.
+
+## 2026-12-02 (27) — numéro au format local = appareil refusé
+- `/diag` en production a montré des dossiers `server-1/0714118565` et
+  `server-1/2250714118565` : le site acceptait un numéro commençant par 0.
+- Un identifiant WhatsApp inexistant est renvoyé tel quel à
+  `requestPairingCode` → le téléphone affiche « Impossible de connecter
+  l'appareil ». C'est la cause la plus probable de la capture.
+- `normalizePhone` (lib/web.js) convertit désormais :
+  `061234567` → `242061234567` (indicatif conservé, le 0 fait partie du
+  numéro congolais), `+242 06…` → `24206…`, `00242…` → `242…`, et préfixe
+  l'indicatif par défaut pour les numéros trop courts.
+- Indicatifs par défaut : `DEFAULT_COUNTRY_CODES` (242,225,243,241,237,235),
+  le premier sert de repli.
+- Vérifié : 7 cas de normalisation, puis `POST /api/pair` avec « 061234567 »
+  → `+242061234567` et un vrai code (`R26D-EKZ1`).
