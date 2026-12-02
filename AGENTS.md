@@ -338,3 +338,25 @@
   - A. citation sans url, cache vide → 1 re-upload, fichier identique.
   - B. citation sans url, cache avec url → 0 re-upload, fichier identique.
   - C. citation avec url directement → 0 re-upload, fichier identique.
+
+## 2026-12-02 (21) — domaine Railway, port 8080, liens pages.dev
+- Le service Railway a changé d'adresse : `dentsu-mini-bot-production` (sans le
+  suffixe `-638c8127`). Remplacée dans `vercel.json`, la Function Pages
+  (`functions/api/[[path]].js`) et le README. L'ancienne adresse répond encore
+  mais elle n'est plus la cible.
+- Port par défaut du site de jumelage passé à **8080** (`lib/web.js`,
+  `scripts/srv.js`). Railway injecte sa propre `PORT` ; la valeur ne sert que
+  sans variable. Un `Dockerfile` (node:20-slim, PORT=8080) est fourni.
+- `railway.json` : `numReplicas: 1`. Deux instances = deux sockets sur les
+  mêmes identifiants = fermeture WhatsApp en 401 « conflict ».
+- Liens publics alignés sur le message de bienvenue demandé par
+  l'utilisateur : `config.LINKS.website`/`webPairing` → `dentsu-mini-bot.pages.dev`,
+  `telegramBot` → `t.me/dentsu_mini_bot`, photo servie par pages.dev.
+  Replis alignés dans `lib/menuButtons.js`, `lib/whatsapp.js` (`sourceUrl`),
+  `lib/groupGreeting.js`, README et conditions d'utilisation.
+  La **chaîne** Telegram (`DPLOIEMENT_DUN_BOT2`) n'a pas été touchée.
+- Message de bienvenue à la connexion (`buildConnectWelcome`) : texte fourni
+  mot pour mot par l'utilisateur (cadre ╔══╗, « Successful Connected »,
+  session Alive, deux chaînes + groupe). Ne rien y ajouter ni retirer ; seuls
+  les liens passent par `config.LINKS`.
+- Branches `main` et `appjet` alignées (fusion de main dans appjet).
