@@ -508,3 +508,30 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
   nom RÉEL de la chaîne (`newsletterMetadata`, mis en cache, repli sur le nom
   du bot) : sans nom, WhatsApp n'affiche pas l'attribution de transfert.
   L'`externalAdReply` a été retiré (il créait une bulle en plus).
+
+## 2026-12-02 (31) — ⚠️ leçon : ne pas écraser lib/whatsapp.js
+- Mon commit `52407d0` avait remplacé `lib/whatsapp.js` par une copie
+  LOCALE plus ancienne : les correctifs de jumelage d'Alva (`b7046e6`,
+  `11cccb8` : `lib/pairingCompatibility.js`, version WhatsApp Web courante,
+  navigateur Chrome reconnu) ont été perdus. Le fichier distant reste la
+  seule référence : toujours repartir de `git show origin/main:lib/whatsapp.js`
+  (ou d'un clone frais) avant d'appliquer une modification.
+- Correctif : modifications réappliquées sur la base `11cccb8`, en conservant
+  `getWhatsAppVersion` / `resolveBrowser` / le tuple navigateur.
+- Vérifié : `npm test` → 8/8 (tests de jumelage d'Alva), `.menu` → 1 seul
+  message (1 relayMessage), démarrage + `/health` OK (avec
+  `whatsappWebVersion`).
+
+## 2026-12-02 (32) — bouton OWNER + chargement en 2 s
+- Le bouton du bas `PING` est remplacé par `OWNER` : un `cta_url` vers
+  `https://wa.me/242053323191?text=hi%20NatsuTech's%20I%20need%20your%20help`.
+  WhatsApp s'ouvre donc sur la conversation avec le message déjà écrit (ce
+  n'est pas un lien vers le site). Surchargeable par `OWNER_CONTACT` et
+  `OWNER_CONTACT_TEXT` (lib/menuButtons.js).
+- Repli texte : la ligne `PING : .ping` devient le lien OWNER.
+- `LOADING_STEP_MS` 300 → 200 ms : 10 paliers = 100 % en 2 s pile.
+- Vérifié : `npm test` 8/8, `.menu` = 1 seule bulle (1 relayMessage ; 1
+  sendMessage en repli), boutons WEBSITE + OWNER, plus aucune occurrence de
+  PING dans le menu.
+- Publication : le commit précédent (92e2270) était sur un HEAD détaché, donc
+  jamais envoyé. Pousser explicitement `git push origin HEAD:main`.
