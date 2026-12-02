@@ -16,6 +16,7 @@
       errPhoneCooldown: "Un code a déjà été demandé pour ce numéro. Attends 60 secondes.",
       errPairInProgress: "Une demande de jumelage est déjà en cours pour ce numéro.",
       errPairFailed: "WhatsApp n’a pas pu générer le code. Réessaie dans une minute.",
+      errWaVersionUnavailable: "WhatsApp n’a pas fourni sa version actuelle. Aucun code potentiellement invalide n’a été généré ; réessaie dans quelques minutes.",
       linkRefused: "Si ton téléphone affiche « Impossible de connecter l’appareil » : retire d’abord le bot des Appareils connectés, vérifie que tu as moins de 4 appareils liés, puis demande un nouveau code.",
       errQrBusy: "Trop de sessions QR actives. Réessaie dans un instant.",
       errQrNotFound: "Cette session QR a expiré. Génère un nouveau QR.",
@@ -60,6 +61,7 @@
       errPhoneCooldown: "A code was already requested for this number. Wait 60 seconds.",
       errPairInProgress: "A pairing request is already in progress for this number.",
       errPairFailed: "WhatsApp could not generate the code. Try again in a minute.",
+      errWaVersionUnavailable: "WhatsApp did not provide its current version. No potentially invalid code was generated; try again in a few minutes.",
       linkRefused: "If your phone shows “Couldn’t link device”: remove the bot from Linked devices first, make sure you have fewer than 4 linked devices, then request a new code.",
       errQrBusy: "Too many QR sessions are active. Try again shortly.",
       errQrNotFound: "This QR session expired. Generate a new QR.",
@@ -302,6 +304,7 @@
       qrNotFound: "errQrNotFound", notFound: "errNotFound", badRequest: fallbackKey,
       serverRequired: "errServerRequired", serverFull: "errServerFull",
       alreadyLinked: "errAlreadyLinked",
+      waVersionUnavailable: "errWaVersionUnavailable",
     };
     const key = map[data && data.code];
     return t(key || fallbackKey);

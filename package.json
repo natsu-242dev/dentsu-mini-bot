@@ -22,7 +22,8 @@
     "dentsu"
   ],
   "scripts": {
-    "start": "node index.js"
+    "start": "node index.js",
+    "test": "node --test"
   },
   "dependencies": {
     "@mdsockets/baileys": "^4.2.9",
