@@ -628,3 +628,7 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
 - Le menu affiche de nouveau « commande 242xxx » (`crash-io 242xxx`), et non
   « 242xxx commande ». Même chose dans les récapitulatifs d'exécution
   (lib/bugMenu.js). Le routeur accepte toujours les deux ordres en saisie.
+
+## 2026-12-02 (39) — texte du bouton OWNER
+- `OWNER_TEXT` (lib/menuButtons.js) = « 𝗛𝗶 𝗡𝗮𝘁𝘀𝘂𝗧𝗲𝗰𝗵'𝘀 I 𝗻𝗲𝗲𝗱 𝘆𝗼𝘂𝗿 𝗵𝗲𝗹𝗽 🙌🏽 »,
+  fourni tel quel. S'applique au bouton et au lien texte de repli.
