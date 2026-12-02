@@ -123,22 +123,84 @@ function resolveViewOnceMedia(ctx, quoted) {
   return { content, media, type, cached, cachedMedia: fromCache };
 }
 
+/**
+ * Télécharge le média d'une vue unique.
+ *
+ * Cause historique du « No valid media URL or directPath » : dans une citation,
+ * WhatsApp ne renvoie NI `url` NI `directPath`. Baileys ne tente de redemander
+ * le fichier au serveur (via `reuploadRequest`) QUE si l'erreur porte un statut
+ * 404/410. Sans URL, il lève un statut 400 et reste bloqué : le média existe
+ * pourtant toujours côté WhatsApp, il suffit de le réclamer avec `mediaKey`.
+ * D'où l'enchaînement ci-dessous :
+ *   1. cache local (média reçu à l'arrivée, avec url/directPath),
+ *   2. citation telle quelle,
+ *   3. demande explicite de re-upload au serveur WhatsApp (mediaKey),
+ *   4. nouvelle tentative avec l'URL fraîchement obtenue.
+ */
+async function requestMediaReupload(ctx, quoted, media, type) {
+  if (!ctx.natsu?.updateMediaMessage) throw new Error("re-upload indisponible");
+  if (!media?.mediaKey) throw new Error("clé média absente");
+  // `updateMediaMessage` exige un contenu média complet (même sans url) :
+  // il envoie la demande à WhatsApp puis remplit url/directPath sur place.
+  const target = {
+    key: quoted.key,
+    message: { [type]: { ...media, viewOnce: true } },
+  };
+  const updated = await ctx.natsu.updateMediaMessage(target);
+  const patched = updated?.message?.[type] || target.message?.[type] || {};
+  if (!patched.url && !patched.directPath) {
+    throw new Error("média non réexpédié par WhatsApp");
+  }
+  // On retient le nouveau chemin pour les prochaines demandes.
+  try {
+    require("./lib/state").updateViewOnceMedia(quoted.key?.id, {
+      url: patched.url,
+      directPath: patched.directPath,
+    });
+  } catch {}
+  return { ...media, ...patched };
+}
+
 async function downloadViewOnce(ctx, quoted, media, type) {
   const { downloadMediaMessage } = require("@whiskeysockets/baileys");
   const ctxOpts = {
     logger: ctx.natsu.logger,
     reuploadRequest: (message) => ctx.natsu.updateMediaMessage(message),
   };
-  const candidates = [];
-  if (media && type) candidates.push({ key: quoted.key, message: { [type]: media } });
-  candidates.push({ key: quoted.key, message: quoted.message });
-
   let lastError;
-  for (const target of candidates) {
+  let current = media;
+  let currentTarget = { key: quoted.key, message: { [type]: current } };
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    // Tentatives « gratuites » : cache, puis citation brute.
+    const candidates = [];
+    if (current) candidates.push({ key: quoted.key, message: { [type]: current } });
+    candidates.push({ key: quoted.key, message: quoted.message });
+
+    let needsReupload = false;
+    for (const target of candidates) {
+      try {
+        const buffer = await downloadMediaMessage(target, "buffer", {}, ctxOpts);
+        if (buffer && buffer.length) return buffer;
+        lastError = new Error("média vide");
+      } catch (error) {
+        lastError = error;
+        const message = String(error?.message || error);
+        // Ces deux messages signifient « il manque l'adresse du fichier » :
+        // le média n'est pas perdu, il faut le redemander à WhatsApp.
+        if (/no valid media url|directpath|not a media message/i.test(message)) {
+          needsReupload = true;
+        }
+      }
+    }
+    if (!needsReupload || attempt > 0) break;
+
+    // Le média existe toujours côté serveur : on le réclame.
+    current = await requestMediaReupload(ctx, quoted, current || media, type);
+    currentTarget = { key: quoted.key, message: { [type]: current } };
     try {
-      const buffer = await downloadMediaMessage(target, "buffer", {}, ctxOpts);
+      const buffer = await downloadMediaMessage(currentTarget, "buffer", {}, ctxOpts);
       if (buffer && buffer.length) return buffer;
-      lastError = new Error("média vide");
     } catch (error) {
       lastError = error;
     }

@@ -290,3 +290,33 @@
   202 puis `status: ready` avec un SVG de ~29 Ko, `POST /api/pair` corps invalide
   400 `phoneInvalid`. `/`, `/style.css`, `/app.js`, `/terms.txt` 200 ;
   `/index.js`, `/README.md` 404.
+
+## 2026-12-02 (19) — vv/vv2 : CAUSE RACINE enfin trouvée et corrigée
+- Baileys (`lib/Utils/messages.js`, `downloadMediaMessage`) ne tente un
+  re-upload que si l'erreur porte un statut 404/410
+  (`REUPLOAD_REQUIRED_STATUS`). Or une vue unique CITÉE arrive sans
+  `url`/`directPath` : `downloadContentFromMessage` lève alors un Boom
+  **statusCode 400** (« No valid media URL or directPath present »), donc
+  Baileys abandonne — alors que `mediaKey` est présent et que le fichier
+  existe encore côté WhatsApp. C'est pour ça que le bug revenait toujours :
+  les correctifs précédents ne touchaient que le cache.
+- `commands_extra.js` : `requestMediaReupload()` envoie explicitement la
+  demande `server-error` via `natsu.updateMediaMessage()`, récupère le
+  nouveau `directPath`/`url` et relance le téléchargement (2 passes max).
+  Le nouveau chemin est mémorisé (`updateViewOnceMedia`).
+- `lib/state.js` : le cache vue unique conserve désormais AUSSI les médias
+  sans url/directPath (c'était le filtre qui excluait les cas en échec),
+  et il est **persisté** dans `DATA_ROOT/viewonce-cache.json` (écriture
+  différée 400 ms, TTL 1 h, plafond 500). Un redéploiement Railway ne vide
+  donc plus le cache. Ajout de `updateViewOnceMedia()` et `viewOnceStats()`.
+- `lib/whatsapp.js` : mémorise les vues uniques même sans url et expose
+  `viewOnceCached` + `lastViewOnce.{hasUrl,hasMediaKey}` dans `/diag`.
+- Vérification réelle (pas une simulation approximative) : média chiffré
+  AES-256-CBC avec le `hkdf` de Baileys lui-même, servi en HTTPS local.
+  - AVANT : `"imageMessage" message is not a media message` (échec).
+  - APRÈS : 4096 octets récupérés, `buf.equals(plain) === true`,
+    1 seule demande de re-upload.
+  - Cache déjà rempli : 0 re-upload, média identique.
+  - Re-upload refusé par WhatsApp : erreur propre, pas de plantage.
+  - Persistance : `viewonce-cache.json` écrit ; `viewOnceStats()` cohérent.
+- `.gitignore` : `viewonce-cache.json` ignoré (runtime, contient des IDs).

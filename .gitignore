@@ -14,3 +14,6 @@ bot-language.json
 
 # binaire yt-dlp téléchargé au runtime
 bin/
+
+# cache des vues uniques (runtime, contient des identifiants de messages)
+viewonce-cache.json
