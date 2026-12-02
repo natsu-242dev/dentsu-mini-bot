@@ -360,3 +360,23 @@
   session Alive, deux chaînes + groupe). Ne rien y ajouter ni retirer ; seuls
   les liens passent par `config.LINKS`.
 - Branches `main` et `appjet` alignées (fusion de main dans appjet).
+
+## 2026-12-02 (22) — idch, transfert du welcome, boutons du menu
+- `.idch` répondait au NUMÉRO de l'auteur quand la commande venait d'une
+  chaîne : `resolveReplyJid` transforme un `@newsletter` en JID personnel.
+  `handleCommand` garde maintenant le canal (`rawChat` si `@newsletter` ou
+  `@broadcast`) et expose `ctx.isChannel` + `ctx.authorJid`. La commande
+  affiche le type (CHAÎNE/GROUPE/DISCUSSION), le JID et l'auteur.
+  `.jid`/`.getjid` fusionnés dedans (doublon supprimé).
+- Message de bienvenue : `buildChannelContextInfo(newsletterJid)` ajoute
+  `forwardedNewsletterMessageInfo` + `externalAdReply` (miniature) au message
+  photo — rendu « transféré depuis la chaîne », comme `lib/bugMenu.js`.
+  Source : `config.WELCOME_FORWARD_FROM`, sinon `NEWSLETTERS[0]`
+  (…969@newsletter). Volontairement limité à ce SEUL message.
+- `displayLink()` retire `https://` et le slash final dans le TEXTE du
+  message uniquement (les URL envoyées restent complètes).
+- Menu : `menuBody` vide -> « Choisis une option 👇 » (WhatsApp refuse un
+  interactif sans corps) ; le bouton PING passe de `quick_reply` à `cta_url`
+  pour s'afficher sur tous les clients.
+- Vérifié : rendu du message (liens propres), `.idch` sur canal / privé /
+  groupe, syntaxe de tous les fichiers touchés, site local en 200.
