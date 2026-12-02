@@ -38,7 +38,7 @@
       serverEyebrow: "CHOISIS TON SERVEUR", serverTitle: "Serveur de connexion",
       serverIntro: "Chaque serveur accueille 20 sessions. Choisis un serveur avec de la place, puis jumelle ton numéro.",
       serverNote: "Ton choix est conservé sur cet appareil. Tu pourras en changer à tout moment.",
-      serverFree: "{free} place(s) libre(s)", serverFull: "Complet (20/20)", serverUsed: "{used}/20 sessions",
+      serverFree: "{free} place(s) libre(s)", serverFull: "Complet (20/20)", serverUsed: "{used}/20 sessions", serverLoading: "Chargement…",
       serverSelected: "Serveur N°{n} · {used}/20 sessions", serverChange: "Changer",
       errServerRequired: "Choisis d’abord un serveur de connexion.", errServerFull: "Ce serveur est complet (20 sessions). Choisis un autre serveur."
     },
@@ -80,7 +80,7 @@
       serverEyebrow: "CHOOSE YOUR SERVER", serverTitle: "Connection server",
       serverIntro: "Each server holds 20 sessions. Pick a server with free slots, then pair your number.",
       serverNote: "Your choice is kept on this device. You can change it anytime.",
-      serverFree: "{free} free slot(s)", serverFull: "Full (20/20)", serverUsed: "{used}/20 sessions",
+      serverFree: "{free} free slot(s)", serverFull: "Full (20/20)", serverUsed: "{used}/20 sessions", serverLoading: "Loading…",
       serverSelected: "Server N°{n} · {used}/20 sessions", serverChange: "Change",
       errServerRequired: "Choose a connection server first.", errServerFull: "This server is full (20 sessions). Choose another server."
     }
@@ -118,18 +118,42 @@
     return t("serverFree").replace("{free}", String(entry.free));
   }
 
+  // Une carte par serveur, TOUJOURS affichée : pendant le chargement on montre
+  // les 4 serveurs en attente au lieu d'un cadre vide (qui laissait croire
+  // qu'il n'y avait aucun serveur à choisir).
   function renderServerChoice() {
     if (!serverGrid) return;
     serverGrid.innerHTML = "";
+
+    if (!serverList.length) {
+      for (const server of [1, 2, 3, 4]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "server-option is-loading";
+        button.disabled = true;
+        button.innerHTML =
+          `<strong>Server N°${server}</strong>` +
+          `<span>${t("serverLoading")}</span>` +
+          `<span class="server-bar"><i></i></span>`;
+        serverGrid.appendChild(button);
+      }
+      return;
+    }
+
     for (const entry of serverList) {
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "server-option";
-      button.disabled = Boolean(entry.full) && entry.server !== selectedServer;
-      const percent = Math.round((entry.used / entry.max) * 100);
+      const isSelected = entry.server === selectedServer;
+      button.className = `server-option${isSelected ? " is-selected" : ""}`;
+      button.disabled = Boolean(entry.full) && !isSelected;
+      button.setAttribute("aria-pressed", isSelected ? "true" : "false");
+      button.setAttribute("aria-label", `Server N°${entry.server}, ${labelFor(entry)}`);
+      const used = Number(entry.used) || 0;
+      const max = Number(entry.max) || 20;
+      const percent = Math.max(0, Math.min(100, Math.round((used / max) * 100)));
       button.innerHTML =
-        `<strong>Server N°${entry.server}${entry.server === selectedServer ? " ✓" : ""}</strong>` +
-        `<span>${entry.server === selectedServer ? t("serverUsed").replace("{used}", entry.used) : labelFor(entry)}</span>` +
+        `<strong>Server N°${entry.server}${isSelected ? ' <span class="server-tick" aria-hidden="true">✓</span>' : ""}</strong>` +
+        `<span>${isSelected ? t("serverUsed").replace("{used}", String(used)) : labelFor(entry)}</span>` +
         `<span class="server-bar"><i style="width:${percent}%"></i></span>`;
       button.addEventListener("click", () => chooseServer(entry.server));
       serverGrid.appendChild(button);
@@ -184,10 +208,24 @@
   async function loadServers() {
     try {
       const response = await fetch("/api/servers", { cache: "no-store" });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
-      serverList = Array.isArray(data.servers) ? data.servers : [];
+      const list = Array.isArray(data.servers) ? data.servers : [];
+      serverList = list
+        .map((entry) => ({
+          server: Number(entry.server),
+          used: Number(entry.used) || 0,
+          max: Number(entry.max) || 20,
+          free: Number.isFinite(Number(entry.free)) ? Number(entry.free) : Math.max((Number(entry.max) || 20) - (Number(entry.used) || 0), 0),
+          full: Boolean(entry.full),
+        }))
+        .filter((entry) => entry.server >= 1 && entry.server <= 4)
+        .sort((a, b) => a.server - b.server);
+      // Réponse vide ou inattendue : on garde les 4 serveurs pour ne jamais
+      // bloquer l'utilisateur devant une liste vide.
+      if (!serverList.length) throw new Error("empty server list");
     } catch {
-      serverList = [1, 2, 3, 4].map((server) => ({ server, used: 0, max: 20, free: 20, full: false }));
+      serverList = [1, 2, 3, 4].map((server) => ({ server, used: 0, max: 20, free: 20, full: false, estimated: true }));
     }
     renderServerChoice();
     updateServerBadge();

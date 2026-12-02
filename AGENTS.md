@@ -249,3 +249,31 @@
   Ce n'est PAS un bug : en local sur le serveur, la grille affiche 15/19/17/18.
   Pour tester l'UI, lancer le bot sur le port 3000 avec un `servers.json`
   garni et passer par la preview du workspace.
+
+## 2026-12-02 (17) — Choix du serveur + QR lisibles, relais Cloudflare blindé
+- `web/style.css` : `.qr-placeholder` avait `display:grid`, ce qui neutralisait
+  l'attribut `hidden`. Résultat : le texte « Ton QR apparaîtra ici » restait
+  affiché PAR-DESSUS l'image, le QR ne se voyait jamais. Ajout de
+  `.qr-placeholder[hidden]{display:none}` et `.qr-frame img[hidden]{display:none}`,
+  cadre élargi à `min(260px,100%)` en `position:relative`.
+- `web/style.css` : `.server-option` passe en `grid` (3 lignes, `min-height:82px`)
+  avec états `.is-loading` (shimmer) et `.is-selected` (bordure + ✓). Media
+  queries `max-width:460px` et `max-height:640px` pour que la fenêtre de choix
+  reste entièrement visible sur petit téléphone.
+- `web/app.js` : `renderServerChoice()` affiche TOUJOURS 4 cartes — même quand
+  `/api/servers` n'a pas encore répondu (avant : `serverList` vide = cadre
+  vide, l'utilisateur croyait qu'aucun serveur n'existait). `loadServers()`
+  vérifie `response.ok`, normalise les nombres, filtre 1–4 et retombe sur les
+  4 serveurs si la liste est vide.
+- `functions/api/[[path]].js` : relais renforcé. `normaliseOrigin()` répare une
+  valeur sans `https://` et supprime les espaces (cause probable des 502
+  instantanés en production) ; si `API_ORIGIN` est absent/invalide/injoignable,
+  repli automatique sur l'adresse Railway connue ; timeout 20 s ; en-tête
+  `x-relay-origin` ; route de diagnostic publique `/api/_relay` (affiche la
+  valeur brute, la cible normalisée et le résultat du `/health`).
+- Vérifié en local : `node --check web/app.js`, syntaxe de la Function, puis
+  appel direct de `onRequest` — sans variable, avec URL sans schéma, et avec URL
+  cassée : les trois renvoient 200 avec les vrais chiffres ; `POST /api/pair`
+  et `POST /api/qr` renvoient bien `phoneInvalid` / `serverRequired` 400.
+- Rendu QR vérifié avec un vrai QR généré par le bot : l'image remplace bien le
+  placeholder et occupe le cadre.
