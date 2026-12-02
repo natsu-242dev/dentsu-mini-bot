@@ -21,8 +21,24 @@ require("./commands");
 require("./commands_extra");
 
 // Page web publique pour le pairing WhatsApp (Telegram reste disponible).
-require("./lib/web").startWebServer();
+const runtime = require("./lib/runtime");
+const webServer = require("./lib/web").startWebServer();
 require("./lib/telegram").startTelegram();
+
+// Railway envoie SIGTERM à chaque redéploiement/redémarrage. Sans arrêt propre,
+// l'ancienne instance garde le port quelques secondes et la nouvelle échoue à
+// démarrer — d'où la page « Application failed to respond ».
+runtime.setShutdownHandler(async () => {
+  await new Promise((resolve) => {
+    if (!webServer || typeof webServer.close !== "function") return resolve();
+    const guard = setTimeout(resolve, 4000);
+    if (typeof guard.unref === "function") guard.unref();
+    webServer.close(() => {
+      clearTimeout(guard);
+      resolve();
+    });
+  });
+});
 
 // Reprise auto des sessions existantes
 const { DATA_ROOT, isCustomDataDir } = require("./lib/paths");
@@ -33,14 +49,22 @@ let resumed = 0;
 // les plus anciennes sont restées à la racine (auth_info/numéro). On reprend
 // les deux sans rien déplacer : aucune session n'est perdue.
 const stored = servers.listStoredSessions();
-for (const session of stored) {
-  console.log(`🔁 Resuming WhatsApp session: ${session.folder}${session.server ? ` (server ${session.server})` : ""}`);
-  require("./lib/whatsapp").startWhatsApp({
-    authSubdir: session.folder,
-    phoneNumber: session.phone,
-  });
+// Reprise ÉTALÉE : ouvrir toutes les sessions d'un coup faisait grimper la RAM
+// et le CPU au démarrage ; sur Railway (1 Go) le conteneur était tué (OOM)
+// avant d'être prêt. 750 ms entre deux sessions, réglable par RESUME_STEP_MS.
+const RESUME_STEP_MS = Number(process.env.RESUME_STEP_MS || 750);
+stored.forEach((session, index) => {
   resumed += 1;
-}
+  setTimeout(() => {
+    console.log(`🔁 Resuming WhatsApp session: ${session.folder}${session.server ? ` (server ${session.server})` : ""}`);
+    Promise.resolve(
+      require("./lib/whatsapp").startWhatsApp({
+        authSubdir: session.folder,
+        phoneNumber: session.phone,
+      }),
+    ).catch((error) => console.error(`❌ Reprise ${session.folder} impossible:`, error.message));
+  }, index * RESUME_STEP_MS);
+});
 
 // Aperçu de l'occupation des serveurs dans les logs.
 const occupancy = servers.occupancy();
@@ -61,8 +85,19 @@ if (resumed === 0) {
   );
 }
 
-process.on("uncaughtException", (e) => console.error("uncaughtException:", e));
+// Un processus qui « survit » à une exception fatale peut rester bloqué sans
+// plus répondre : c'est ce qui donnait « Application failed to respond ».
+// On enregistre l'erreur, et au bout de 3 exceptions fatales en 60 s on rend
+// la main à Railway (restartPolicy ALWAYS) pour un redémarrage propre.
+process.on("uncaughtException", (e) => {
+  console.error("uncaughtException:", e);
+  runtime.recordFatal(e);
+});
+// Les rejets non gérés (réseau WhatsApp/Telegram) sont fréquents : on les
+// journalise sans tuer le bot.
 process.on("unhandledRejection", (e) => console.error("unhandledRejection:", e));
+process.on("SIGTERM", () => runtime.shutdown("SIGTERM (Railway)"));
+process.on("SIGINT", () => runtime.shutdown("SIGINT"));
 
 console.log(`
 ╔════════════════════════════════╗
