@@ -922,8 +922,20 @@ reg(["hijack"], (ctx) => ctx.reply({ text: "💞 hijack — disabled for your sa
 // ════════════════════════════════════════════════════════════════
 // 🛠 TOOLS — beaucoup de petits utilitaires
 // ════════════════════════════════════════════════════════════════
-reg(["jid","getjid"], (ctx) => ctx.reply({ text: `🆔 ${ctx.jid}` }), "TOOL", "JID actuel");
-reg(["idch","chid"], (ctx) => ctx.reply({ text: `🆔 ${ctx.jid}` }), "TOOL", "ID channel/chat");
+// .idch — identifiant du canal / de la discussion.
+// Dans une CHAÎNE, l'ancienne version répondait au numéro de l'auteur (donc
+// en privé) avec le JID du canal, et le message n'apparaissait pas dans la
+// chaîne. On affiche maintenant les deux : le canal et l'auteur éventuel.
+reg(["idch","chid","jid","getjid"], (ctx) => {
+  const kind = ctx.jid.endsWith("@newsletter") ? "CHAÎNE"
+    : ctx.jid.endsWith("@g.us") ? "GROUPE"
+    : ctx.jid.endsWith("@broadcast") ? "DIFFUSION"
+    : "DISCUSSION";
+  const lines = [`🆔 *${kind}*`, `\`${ctx.jid}\``];
+  if (ctx.isChannel && ctx.authorJid) lines.push("", `👤 Auteur : \`${ctx.authorJid}\``);
+  else if (ctx.senderNumber) lines.push("", `👤 Auteur : +${ctx.senderNumber}`);
+  return ctx.reply({ text: lines.join("\n") });
+}, "TOOL", "ID channel/chat");
 reg(["react-ch","reactch","react"], async (ctx) => {
   const e = ctx.text || "❤️";
   try { await ctx.natsu.sendMessage(ctx.jid, { react: { text: e, key: ctx.m.key } }); }
