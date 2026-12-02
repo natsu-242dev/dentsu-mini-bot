@@ -1,4 +1,10 @@
+# Dépendances installées (npm ci / npm install) : jamais dans le dépôt.
+# La deuxième ligne est nécessaire : « node_modules/ » n'ignore que les
+# DOSSIERS, pas un LIEN SYMBOLIQUE portant ce nom. C'est comme ça qu'un lien
+# vers un autre projet a pu se retrouver dans un commit.
 node_modules/
+node_modules
+
 auth_info/
 .env
 .env.*

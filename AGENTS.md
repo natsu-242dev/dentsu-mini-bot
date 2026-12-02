@@ -571,3 +571,16 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
 - Synonymes `.cekid` / `.chekid` / `.cecid` ajoutés (orthographes réellement
   tapées) en plus de `.idch` / `.chid` / `.ceckid` / `.checkid`.
 - Tests : 23 OK (dont test/viewOnce.test.js).
+
+## 2026-12-02 (35) — pourquoi `node_modules` arrivait dans un commit
+- Cause : la règle `.gitignore` était `node_modules/`, qui n'ignore que les
+  DOSSIERS. Dans mes copies de travail, `node_modules` était un LIEN
+  SYMBOLIQUE (vers l'installation de l'espace de travail) : Git ne
+  l'ignorait donc pas et `git add -A` l'ajoutait au commit. Il a été retiré
+  avant chaque envoi, donc le dépôt n'a JAMAIS contenu ce lien (vérifié sur
+  les 85 commits : aucun `node_modules`, `auth_info` ni `.env`).
+- Correction : ajout de la ligne `node_modules` (sans slash) à côté de
+  `node_modules/`. Les deux formes sont nécessaires.
+- Sessions WhatsApp : rien à changer. `DATA_DIR` non défini → les sessions
+  vivent dans le conteneur (`auth_info/`), donc un redéploiement les efface
+  et le bot doit être rejumelé. C'est le comportement voulu par l'utilisateur.
