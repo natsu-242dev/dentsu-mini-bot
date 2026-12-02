@@ -414,3 +414,25 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
   sans deviner.
 - Vérifié : `requestPairingCode(numéro)` renvoie un code réel
   (« D42E927A ») après le QR.
+
+## 2026-12-02 (25) — « Impossible de connecter l'appareil » (jumelage)
+- Capture utilisateur : code `Q6DV-35J5` refusé par le téléphone alors que le
+  bot générait bien un code. Déploiement confirmé (`8a678ac`, mode random).
+- CAUSE trouvée et reproduite en local : un jumelage interrompu laisse dans
+  `auth_info/<dossier>/creds.json` un état PARTIEL — `registered: false` mais
+  `me: { id: "<numéro>@s.whatsapp.net" }` et un `pairingCode` périmé.
+  Au socket suivant, Baileys voit `creds.me` et envoie un nœud de CONNEXION
+  au lieu d'un ENREGISTREMENT : aucun QR n'est émis, le téléphone refuse.
+  Test : 1re tentative → code OK ; 2e sur le même dossier → plus aucun QR.
+- `clearUnregisteredSession()` (lib/whatsapp.js) efface toute session non
+  enregistrée avant d'ouvrir un socket de jumelage → le code revient
+  immédiatement (vérifié : `635G-NSCL`, `CJCA-K6VD`, `DD3S-S4M7`).
+- `listStoredSessions()` (lib/servers.js) ignore ces dossiers fantômes au
+  démarrage : ils ouvraient un socket concurrent qui se disputait l'appareil.
+- Une nouvelle demande sur un dossier en cours FERME l'ancien socket
+  (`__retired`, pas de reconnexion) au lieu d'en laisser deux vivants.
+- Un code encore valable (< 60 s) est renvoyé tel quel (`pairingCodes`).
+- Message « déjà lié » traduit en français et plus explicite.
+- web/app.js : sous le code, rappel des deux causes côté téléphone
+  (appareil déjà listé, limite de 4 appareils liés).
+- Vérifié : `npm start` OK, `/health`, `/api/servers`, `POST /api/pair`.

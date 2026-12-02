@@ -15,7 +15,8 @@
       errPhoneInvalid: "Entre un numéro international valide, avec l’indicatif du pays.",
       errPhoneCooldown: "Un code a déjà été demandé pour ce numéro. Attends 60 secondes.",
       errPairInProgress: "Une demande de jumelage est déjà en cours pour ce numéro.",
-      errPairFailed: "WhatsApp n’a pas pu générer le code. Réessaie plus tard.",
+      errPairFailed: "WhatsApp n’a pas pu générer le code. Réessaie dans une minute.",
+      linkRefused: "Si ton téléphone affiche « Impossible de connecter l’appareil » : retire d’abord le bot des Appareils connectés, vérifie que tu as moins de 4 appareils liés, puis demande un nouveau code.",
       errQrBusy: "Trop de sessions QR actives. Réessaie dans un instant.",
       errQrNotFound: "Cette session QR a expiré. Génère un nouveau QR.",
       errNotFound: "Service indisponible. Réessaie plus tard.",
@@ -58,7 +59,8 @@
       errPhoneInvalid: "Enter a valid international number with its country code.",
       errPhoneCooldown: "A code was already requested for this number. Wait 60 seconds.",
       errPairInProgress: "A pairing request is already in progress for this number.",
-      errPairFailed: "WhatsApp could not generate the code. Try again later.",
+      errPairFailed: "WhatsApp could not generate the code. Try again in a minute.",
+      linkRefused: "If your phone shows “Couldn’t link device”: remove the bot from Linked devices first, make sure you have fewer than 4 linked devices, then request a new code.",
       errQrBusy: "Too many QR sessions are active. Try again shortly.",
       errQrNotFound: "This QR session expired. Generate a new QR.",
       errNotFound: "Service unavailable. Try again later.",
@@ -372,7 +374,9 @@
       codeActive = true;
       codeExpiresAt = Date.now() + Math.max(1, Number(data.expiresIn) || 60) * 1000;
       updateExpiry();
-      showStatus(t("codeReady"), "success");
+      // Rappel permanent sous le code : le refus vient souvent du téléphone
+      // (appareil déjà listé, 4 appareils maximum), pas du bot.
+      showStatus(t("codeReady") + " " + t("linkRefused"), "success");
       generateButton.disabled = true;
       codeTimer = window.setInterval(() => {
         updateExpiry();
