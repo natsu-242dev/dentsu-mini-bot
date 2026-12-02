@@ -28,6 +28,9 @@ require("./lib/telegram").startTelegram();
 const { DATA_ROOT, isCustomDataDir } = require("./lib/paths");
 const servers = require("./lib/servers");
 console.log(`📂 Données persistantes : ${DATA_ROOT}${isCustomDataDir ? " (DATA_DIR)" : " (dossier du projet — ajoute un volume Railway + DATA_DIR pour survivre aux redéploiements)"}`);
+// Les dossiers de jumelages jamais aboutis sont supprimés AVANT de compter
+// les places : sinon ils restaient à vie et bloquaient les serveurs.
+servers.pruneUnregisteredSessions();
 let resumed = 0;
 // Les sessions sont réparties sur 4 serveurs (auth_info/server-N/numéro) et
 // les plus anciennes sont restées à la racine (auth_info/numéro). On reprend

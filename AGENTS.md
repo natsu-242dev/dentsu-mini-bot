@@ -467,3 +467,14 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
   le premier sert de repli.
 - Vérifié : 7 cas de normalisation, puis `POST /api/pair` avec « 061234567 »
   → `+242061234567` et un vrai code (`R26D-EKZ1`).
+
+## 2026-12-02 (28) — purge des dossiers fantômes au démarrage
+- `occupancy()` comptait chaque dossier de jumelage raté comme une place
+  occupée, définitivement (index + dossier). Les serveurs se remplissaient
+  de fantômes et l'ancien socket pouvait être relancé.
+- `servers.pruneUnregisteredSessions()` (appelé au début de `index.js`,
+  avant de compter les places) supprime les dossiers sans `registered: true`
+  et retire leur ligne de l'index. Les vraies sessions sont conservées.
+- Vérifié : 2 fantômes supprimés, 1 session réelle gardée, occupation
+  recalculée (N°1 1→0, N°3 1→0) ; démarrage réel → « 🧹 1 session… » puis
+  « N°1 0/20 ».
