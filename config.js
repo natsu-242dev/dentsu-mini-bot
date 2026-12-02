@@ -30,10 +30,12 @@ module.exports = {
   MENU_IMAGE_URL: process.env.MENU_IMAGE_URL ||
     "https://dentsu-mini-bot.pages.dev/assets/dentsu-mini-bot-avatar.jpg",
 
-  // Code de jumelage FIXE (8 caractères, affiché XXXX-XXXX par WhatsApp).
-  // Utilisé partout : WhatsApp, Telegram et le site de jumelage.
-  // Peut être surchargé par la variable d'environnement PAIRING_CODE.
-  PAIRING_CODE: (process.env.PAIRING_CODE || "DENTSU11").toUpperCase(),
+  // Code de jumelage FIXE — DÉSACTIVÉ.
+  // Un code imposé (ex. « DENTSU11 ») est souvent refusé par WhatsApp et
+  // bloquait le jumelage. On laisse donc WhatsApp générer un code aléatoire
+  // (format XXXX-XXXX) à chaque demande. Laisser la variable vide.
+  // Pour l'activer malgré tout : PAIRING_CODE=XXXXXXXX (8 caractères).
+  PAIRING_CODE: (process.env.PAIRING_CODE || "").toUpperCase(),
 
   // Poids de l'image de carte jointe à chaque localisation du 🩸 BUG MENU,
   // en Mo (0 = image d'origine, ~70 Ko). WhatsApp refuse au-delà de 16 Mo :

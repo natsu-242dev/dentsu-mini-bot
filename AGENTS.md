@@ -402,3 +402,15 @@
 - `updateMediaMessage` existe toujours et passe par l'événement
   `messages.media-update` (le re-upload du média vue unique reste possible).
 Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git push origin 8907c33:refs/heads/appjet
+
+## 2026-12-02 (24) — code de jumelage aléatoire
+- Problème de connexion WhatsApp signalé ; le code FIXE « DENTSU11 » est
+  retiré. `config.PAIRING_CODE` vaut `""` par défaut → WhatsApp génère un
+  code aléatoire (format XXXX-XXXX).
+- `lib/whatsapp.js` : plus de variantes U/O/I. Un code imposé n'est demandé
+  que si `PAIRING_CODE` est explicitement rempli (8 caractères), avec repli
+  immédiat sur le code aléatoire s'il est refusé.
+- `/health` expose `pairingCodeMode: "random" | "fixed"` pour diagnostiquer
+  sans deviner.
+- Vérifié : `requestPairingCode(numéro)` renvoie un code réel
+  (« D42E927A ») après le QR.
