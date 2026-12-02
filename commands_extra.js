@@ -112,14 +112,21 @@ function resolveViewOnceMedia(ctx, quoted) {
   if (!type) return { content, media: null, type: null, cached };
   const fromQuote = content?.[type] || {};
   const fromCache = cachedKey === type ? cached.media || {} : {};
-  // La citation apporte la légende et le mimetype ; les seuls champs qui
-  // permettent réellement le téléchargement (url, directPath, mediaKey)
-  // viennent du message d'origine gardé en cache.
-  const media = { ...fromCache, ...fromQuote };
-  for (const key of ["url", "directPath", "mediaKey"]) {
+  // La citation apporte la légende, le mimetype ET `mediaKey` ; le cache
+  // apporte `url` / `directPath` quand il les a.
+  //
+  // ⚠️ Bug corrigé ici : la boucle ci-dessous supprimait `mediaKey` dès que le
+  // cache était vide (`fromCache` = {}), alors que la citation le fournit
+  // presque toujours. Résultat : « ❌ clé média absente » sur .vv / .vv2.
+  // On ne supprime donc PLUS rien : on remplace seulement par la valeur du
+  // cache quand elle existe et qu'elle est utile.
+  const media = { ...fromQuote };
+  for (const key of ["url", "directPath"]) {
     if (fromCache[key]) media[key] = fromCache[key];
-    else delete media[key];
   }
+  if (fromCache.mediaKey) media.mediaKey = fromCache.mediaKey;
+  if (fromCache.mimetype && !media.mimetype) media.mimetype = fromCache.mimetype;
+  if (fromCache.fileLength && !media.fileLength) media.fileLength = fromCache.fileLength;
   return { content, media, type, cached, cachedMedia: fromCache };
 }
 

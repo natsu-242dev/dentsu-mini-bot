@@ -320,3 +320,21 @@
   - Re-upload refusé par WhatsApp : erreur propre, pas de plantage.
   - Persistance : `viewonce-cache.json` écrit ; `viewOnceStats()` cohérent.
 - `.gitignore` : `viewonce-cache.json` ignoré (runtime, contient des IDs).
+
+## 2026-12-02 (20) — « clé média absente » : la boucle supprimait mediaKey
+- Symptôme réel signalé (captures) : `.vv` / `.vv2` renvoyaient
+  « ❌ Erreur vv: clé média absente ». Ce message n'existe QUE dans
+  `requestMediaReupload` : le correctif (19) s'exécutait donc bien, mais il
+  recevait un média SANS `mediaKey`.
+- Cause : dans `resolveViewOnceMedia`, la boucle
+  `for (const key of ["url","directPath","mediaKey"]) { if (fromCache[key]) ... else delete media[key]; }`
+  supprimait `mediaKey` dès que le cache était vide — or la citation le
+  contient presque toujours. C'était une régression de logique : on ne doit
+  jamais supprimer une valeur fournie par la citation.
+- Correctif : `media` part de la citation ; le cache ne fait que REMPLACER
+  `url`/`directPath` quand il les a, et compléter `mediaKey`/`mimetype`/
+  `fileLength` s'ils manquent. Plus aucune suppression.
+- Vérifié (média chiffré réel + HTTPS local, `hkdf` de Baileys) :
+  - A. citation sans url, cache vide → 1 re-upload, fichier identique.
+  - B. citation sans url, cache avec url → 0 re-upload, fichier identique.
+  - C. citation avec url directement → 0 re-upload, fichier identique.
