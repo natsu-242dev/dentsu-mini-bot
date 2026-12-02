@@ -277,3 +277,16 @@
   et `POST /api/qr` renvoient bien `phoneInvalid` / `serverRequired` 400.
 - Rendu QR vérifié avec un vrai QR généré par le bot : l'image remplace bien le
   placeholder et occupe le cadre.
+
+## 2026-12-02 (18) — Cause réelle des 502 + libellé « déjà lié »
+- `API_ORIGIN` avait été saisie SANS `https://` (`dentsu-mini-bot-production-….up.railway.app`).
+  `fetch()` rejetait alors immédiatement (échec en ~70 ms, d'où le 502 instantané
+  alors que Railway répondait 200 en direct). `normaliseOrigin()` corrige
+  désormais ce cas et `/api/_relay` affiche la valeur brute + la cible normalisée.
+- Ajout du libellé `alreadyLinked` (fr `errAlreadyLinked`, en idem) : le backend
+  renvoie ce code quand WhatsApp signale un numéro déjà connecté ; l'interface
+  affichait avant un message générique.
+- Après redéploiement : `/api/servers` 200 avec les vrais chiffres, `POST /api/qr`
+  202 puis `status: ready` avec un SVG de ~29 Ko, `POST /api/pair` corps invalide
+  400 `phoneInvalid`. `/`, `/style.css`, `/app.js`, `/terms.txt` 200 ;
+  `/index.js`, `/README.md` 404.

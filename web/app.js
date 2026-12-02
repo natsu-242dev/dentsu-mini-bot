@@ -11,6 +11,7 @@
       phoneInvalid: "Entre un numéro international valide, avec l’indicatif du pays.",
       pairError: "Impossible de générer le code. Réessaie plus tard.", missingCode: "Aucun code n’a été reçu. Réessaie plus tard.",
       errRateLimited: "Trop de demandes. Patiente quelques minutes puis réessaie.",
+      errAlreadyLinked: "Ce numéro est déjà connecté au bot. Déconnecte-le depuis WhatsApp (Appareils connectés) avant de réessayer.",
       errPhoneInvalid: "Entre un numéro international valide, avec l’indicatif du pays.",
       errPhoneCooldown: "Un code a déjà été demandé pour ce numéro. Attends 60 secondes.",
       errPairInProgress: "Une demande de jumelage est déjà en cours pour ce numéro.",
@@ -53,6 +54,7 @@
       phoneInvalid: "Enter a valid international number with its country code.",
       pairError: "Could not generate the code. Try again later.", missingCode: "No code was received. Try again later.",
       errRateLimited: "Too many requests. Wait a few minutes and try again.",
+      errAlreadyLinked: "This number is already linked to the bot. Disconnect it from WhatsApp (Linked devices) before trying again.",
       errPhoneInvalid: "Enter a valid international number with its country code.",
       errPhoneCooldown: "A code was already requested for this number. Wait 60 seconds.",
       errPairInProgress: "A pairing request is already in progress for this number.",
@@ -297,6 +299,7 @@
       pairFailed: "errPairFailed", qrBusy: "errQrBusy",
       qrNotFound: "errQrNotFound", notFound: "errNotFound", badRequest: fallbackKey,
       serverRequired: "errServerRequired", serverFull: "errServerFull",
+      alreadyLinked: "errAlreadyLinked",
     };
     const key = map[data && data.code];
     return t(key || fallbackKey);
