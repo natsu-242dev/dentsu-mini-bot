@@ -401,3 +401,4 @@
   groupMetadata, updateMediaMessage présent), `index.js` démarre + `/health`.
 - `updateMediaMessage` existe toujours et passe par l'événement
   `messages.media-update` (le re-upload du média vue unique reste possible).
+Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git push origin 8907c33:refs/heads/appjet
