@@ -169,7 +169,7 @@ async function requestMediaReupload(ctx, quoted, media, type) {
 }
 
 async function downloadViewOnce(ctx, quoted, media, type) {
-  const { downloadMediaMessage } = require("@whiskeysockets/baileys");
+  const { downloadMediaMessage } = require("./lib/baileys").loadBaileysSync();
   const ctxOpts = {
     logger: ctx.natsu.logger,
     reuploadRequest: (message) => ctx.natsu.updateMediaMessage(message),
@@ -216,7 +216,7 @@ async function downloadViewOnce(ctx, quoted, media, type) {
 }
 
 async function downloadQuotedMedia(ctx, quoted) {
-  const { downloadMediaMessage } = require("@whiskeysockets/baileys");
+  const { downloadMediaMessage } = require("./lib/baileys").loadBaileysSync();
   return downloadMediaMessage(quoted, "buffer", {}, {
     logger: ctx.natsu.logger,
     reuploadRequest: (message) => ctx.natsu.updateMediaMessage(message),
@@ -292,7 +292,7 @@ reg("setpp", async (ctx) => {
   const q = ctx.m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
   if (!q?.imageMessage) return ctx.reply({ text: "❌ Reply to an image with .setpp" });
   try {
-    const { downloadMediaMessage } = require("@whiskeysockets/baileys");
+    const { downloadMediaMessage } = require("./lib/baileys").loadBaileysSync();
     const buf = await downloadMediaMessage({ message: q }, "buffer", {});
     await ctx.natsu.updateProfilePicture(ctx.natsu.user.id, buf);
     await ctx.reply({ text: "✅ Profile picture updated 💕" });
@@ -1861,7 +1861,7 @@ reg(["photo", "tophoto", "img"], async (ctx) => {
   const sticker = content?.stickerMessage;
   if (!sticker) return ctx.reply({ text: i18n.t("noSticker", { prefix: ctx.prefix, cmd: "photo" }) });
   try {
-    const { downloadMediaMessage } = require("@whiskeysockets/baileys");
+    const { downloadMediaMessage } = require("./lib/baileys").loadBaileysSync();
     const quoted = {
       key: { remoteJid: info?.remoteJid || ctx.jid, id: info?.stanzaId, fromMe: false },
       message: info.quotedMessage,
@@ -1897,7 +1897,7 @@ reg(["stiker", "sticker2"], async (ctx) => {
     return ctx.reply({ text: "🔒 View-once media cannot be converted. Ask for a normal resend." });
   }
   try {
-    const { downloadMediaMessage } = require("@whiskeysockets/baileys");
+    const { downloadMediaMessage } = require("./lib/baileys").loadBaileysSync();
     const source = info?.quotedMessage
       ? { key: { remoteJid: info?.remoteJid || ctx.jid, id: info?.stanzaId, fromMe: false }, message: info.quotedMessage }
       : ctx.m;
