@@ -17,3 +17,7 @@ bin/
 
 # cache des vues uniques (runtime, contient des identifiants de messages)
 viewonce-cache.json
+
+# vidages de diagnostic (contiennent des numéros, JID de groupes, activité)
+d.json
+diag*.json

@@ -478,3 +478,14 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
 - Vérifié : 2 fantômes supprimés, 1 session réelle gardée, occupation
   recalculée (N°1 1→0, N°3 1→0) ; démarrage réel → « 🧹 1 session… » puis
   « N°1 0/20 ».
+
+## 2026-12-02 (29) — retrait de d.json (fuite de numéros)
+- `d.json` à la racine était un vidage de `/diag` daté du 29/11 committé par
+  erreur (commit `66ed446`, en même temps qu'un correctif de jumelage).
+- Aucun code ne le lit : `grep -rn "d.json"` ne renvoie rien. Il ne sert
+  qu'à consulter l'état des sessions.
+- ⚠️ Le dépôt GitHub `natsu-242dev/dentsu-mini-bot` est PUBLIC : le fichier
+  exposait 3 numéros WhatsApp (`242056014852`, `31644770239`,
+  `94722170854`), leurs JID de groupes et l'heure de leurs messages.
+- Supprimé du dépôt + ajouté au `.gitignore` (`d.json`, `diag*.json`).
+  L'état courant reste consultable en ligne : `<domaine>/diag`.
