@@ -102,9 +102,12 @@ function resolveViewOnceMedia(ctx, quoted) {
   // Le cache est indexé par identifiant de message : on vérifie aussi la
   // conversation pour ne jamais réutiliser le média d'un autre chat.
   const cachedRaw = stateMod.getViewOnce(quoted.key?.id);
-  const cachedJid = String(cachedRaw?.jid || "");
-  const quotedJid = String(quoted.key?.remoteJid || "");
-  const cached = cachedRaw && (!cachedJid || !quotedJid || cachedJid === quotedJid) ? cachedRaw : null;
+  // ⚠️ Ne PAS exiger que le JID soit identique : WhatsApp peut citer un
+  // message tantôt par le numéro (...@s.whatsapp.net), tantôt par le LID
+  // (...@lid). Un même média recevait alors deux identifiants différents et
+  // le cache était écarté → « clé média absente ». La clé du cache est
+  // l'identifiant du MESSAGE (stanzaId), qui lui ne change pas.
+  const cached = cachedRaw || null;
   const MEDIA_KEYS = ["imageMessage", "videoMessage", "audioMessage", "documentMessage"];
   const quotedKey = MEDIA_KEYS.find((key) => content?.[key]);
   const cachedKey = cached?.type && MEDIA_KEYS.includes(cached.type) ? cached.type : null;
@@ -169,6 +172,11 @@ async function requestMediaReupload(ctx, quoted, media, type) {
 }
 
 async function downloadViewOnce(ctx, quoted, media, type) {
+  // 1) Le fichier gardé à la RÉCEPTION : c'est la voie la plus fiable, car
+  //    la citation perd souvent `mediaKey` (« clé média absente »).
+  const saved = require("./lib/viewOnceFiles").readViewOnceFile(quoted.key?.id);
+  if (saved?.length) return saved;
+
   const { downloadMediaMessage } = require("./lib/baileys").loadBaileysSync();
   const ctxOpts = {
     logger: ctx.natsu.logger,
@@ -930,9 +938,11 @@ reg(["hijack"], (ctx) => ctx.reply({ text: "💞 hijack — disabled for your sa
 // (`...@newsletter`). Avant, la commande affichait seulement la discussion
 // courante : coller un lien de chaîne renvoyait donc le JID du privé, jamais
 // celui de la chaîne.
-// `.ceckid` / `.checkid` sont acceptés comme synonymes.
-reg(["idch","chid","ceckid","checkid","jid","getjid"], async (ctx) => {
-  const { parseChannelRef, isNewsletterJid, resolveNewsletter } = require("./newsletterId");
+// Synonymes, y compris les orthographes réellement tapées par les
+// utilisateurs (cekid, chekid, cecid) : une faute de frappe ne doit pas
+// donner « ⁉️ commande inconnue ».
+reg(["idch","chid","cekid","chekid","cecid","ceckid","checkid","jid","getjid"], async (ctx) => {
+  const { parseChannelRef, isNewsletterJid, resolveNewsletter } = require("./lib/newsletterId");
   const target = parseChannelRef(ctx.text || "");
 
   // 1) Un lien (ou un code) de chaîne a été fourni : on le convertit.
@@ -1419,7 +1429,7 @@ reg(["vv", "viewonce", "vview"], async (ctx) => {
     const expired = noUrl || /404|410|not found|expired|media upload/i.test(msg);
     await ctx.reply({
       text: noUrl
-        ? "❌ Je n'ai pas le fichier de cette vue unique.\n\n👉 Renvoie la vue unique puis réponds-lui tout de suite : elle doit encore être fermée."
+        ? "❌ Je n'ai pas le fichier de cette vue unique.\n\n👉 Renvoie la vue unique et réponds-lui tout de suite : le bot garde le fichier pendant 1 h après réception."
         : expired
           ? "❌ Média introuvable : le fichier vue unique a expiré ou a été supprimé par WhatsApp."
           : `❌ Erreur vv: ${msg}`,

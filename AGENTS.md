@@ -555,3 +555,19 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
   donné par l'utilisateur). Un lien reste accepté et serait converti.
 - Vérifié : 19 tests OK, démarrage + `/health` OK, menu = 1 seule bulle avec
   image + footer + `🌐 WEBSITE` + `OWNER`, chargement 100 % en 2,00 s.
+
+## 2026-12-02 (34) — `.vv` vraiment réparé + `.idch` publié
+- **« clé média absente »** : la citation d'une vue unique perd souvent
+  `mediaKey`. Ajout de `lib/viewOnceFiles.js` : le média est téléchargé DÈS SA
+  RÉCEPTION (dans `messages.upsert`, où toutes les clés existent), puis gardé
+  1 h sur disque (`DATA_DIR/viewonce/`, ignoré par Git). `.vv` / `.vv2`
+  lisent d'abord ce fichier, sans réseau.
+- Le cache de métadonnées n'exige plus le même JID : WhatsApp cite tantôt par
+  numéro, tantôt par LID, ce qui écartait le cache.
+- **Bug de chemin** : `commands_extra.js` faisait `require("./newsletterId")`
+  et `require("./viewOnceFiles")` alors que ces fichiers sont dans `lib/`.
+  L'erreur était avalée par le `try/catch` du registre → `.idch` ne répondait
+  pas du tout. Corrigé (et vérifié : plus aucun require relatif cassé).
+- Synonymes `.cekid` / `.chekid` / `.cecid` ajoutés (orthographes réellement
+  tapées) en plus de `.idch` / `.chid` / `.ceckid` / `.checkid`.
+- Tests : 23 OK (dont test/viewOnce.test.js).
