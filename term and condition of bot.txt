@@ -64,7 +64,7 @@ ciblé :
   • Dev        : NatsuTech's Dev 🇨🇬
   • WhatsApp 1 : +242065141056
   • WhatsApp 2 : +242050471017
-  • Telegram   : t.me/DPLOIEMENT_DUN_BOT2
+  • Telegram   : t.me/dentsu_mini_bot
   • GitHub     : github.com/Alva-sDev242/dentsu-md-v7
 
 ────────────────────────────────────────────────────────────────
@@ -104,7 +104,7 @@ You also agree to the WhatsApp Terms, Privacy Policy and Help
 Center linked above.
 
 4. DEV CONTACT
-Dev: NatsuTech's Dev 🇨🇬 — t.me/DPLOIEMENT_DUN_BOT2
+Dev: NatsuTech's Dev 🇨🇬 — t.me/dentsu_mini_bot
 
 By using DENTSU MINI BOT you confirm you have read and accepted
 these Terms. Violations lead to an immediate, permanent ban.

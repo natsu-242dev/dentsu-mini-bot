@@ -25,10 +25,10 @@ module.exports = {
   MENU_IMAGE: path.join(__dirname, "assets", "dentsu-mini-bot-avatar.jpg"),
   // Repli si le fichier local manque : la même photo, servie par le site public.
   MENU_IMAGE_FALLBACK: process.env.MENU_IMAGE_FALLBACK ||
-    "https://dentsu-mini-bot.vercel.app/assets/dentsu-mini-bot-avatar.jpg",
+    "https://dentsu-mini-bot.pages.dev/assets/dentsu-mini-bot-avatar.jpg",
   // URL publique de la photo (aperçus de liens : og:image, Telegram…).
   MENU_IMAGE_URL: process.env.MENU_IMAGE_URL ||
-    "https://dentsu-mini-bot.vercel.app/assets/dentsu-mini-bot-avatar.jpg",
+    "https://dentsu-mini-bot.pages.dev/assets/dentsu-mini-bot-avatar.jpg",
 
   // Code de jumelage FIXE (8 caractères, affiché XXXX-XXXX par WhatsApp).
   // Utilisé partout : WhatsApp, Telegram et le site de jumelage.
@@ -70,10 +70,10 @@ module.exports = {
     whatsappGroup: "https://chat.whatsapp.com/BhwZ0mop8cC0eAKXz6hIpd?s=cl&p=a&iam=2",
     whatsappChannel: "https://whatsapp.com/channel/0029VbC1s7fFnSz1YhZYc01h",
     telegramChannel: "https://t.me/DPLOIEMENT_DUN_BOT2",
-    telegramBot: process.env.TELEGRAM_BOT_URL || "https://t.me/DPLOIEMENT_DUN_BOT2",
+    telegramBot: process.env.TELEGRAM_BOT_URL || "https://t.me/dentsu_mini_bot",
     // Site public du bot (bouton WEBSITE du menu WhatsApp).
-    website: process.env.WEBSITE_URL || "https://dentsu-mini-bot.vercel.app",
-    webPairing: process.env.WEB_PAIRING_URL || process.env.RENDER_EXTERNAL_URL || (process.env.RAILWAY_PUBLIC_DOMAIN && "https://" + process.env.RAILWAY_PUBLIC_DOMAIN) || "https://dentsu-mini-bot.onrender.com",
+    website: process.env.WEBSITE_URL || "https://dentsu-mini-bot.pages.dev",
+    webPairing: process.env.WEB_PAIRING_URL || process.env.RENDER_EXTERNAL_URL || (process.env.RAILWAY_PUBLIC_DOMAIN && "https://" + process.env.RAILWAY_PUBLIC_DOMAIN) || "https://dentsu-mini-bot.pages.dev",
   },
 
   // ✨ Réponses simples (pas de "Message via la publicité").
