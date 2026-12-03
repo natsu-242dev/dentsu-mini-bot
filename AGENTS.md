@@ -757,3 +757,12 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
 - `buildMenuButtons` reste inchangé (texte + boutons + photo d'en-tête) ;
   la carte est posée dans `interactiveMessage.contextInfo`.
 - `buildWaMenu` ne préfixe plus le menu par les 2 lignes de texte.
+
+## 2026-12-03 (49) — audio/vidéo plus rapides, légende dans la bulle
+- `apiMedia` lance tous les moteurs de l'API EN PARALLÈLE (`Promise.any`) :
+  le premier fichier valide gagne. Avant, un moteur lent/HS faisait attendre
+  les suivants (audio ~20-40 s). Mesuré : audio 4,4 s, vidéo 2,4 s.
+- `sendYouTubeAudio` : titre, durée et poids passent en `caption` de la bulle
+  audio. Plus de second message texte après le média.
+- Les moteurs qui échouent restent visibles dans les logs
+  (`api audio: ytmp3v1 refusé — …`) pour diagnostiquer une panne d'API.

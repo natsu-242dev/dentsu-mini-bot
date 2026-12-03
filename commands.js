@@ -210,6 +210,11 @@ function nexrayErrorMessage(error) {
 async function sendYouTubeAudio(ctx, { input, info } = {}) {
   const { downloadAudio } = require("./lib/ytdlp");
   const audio = await downloadAudio(input, { maxMb: 64, info, preferTrashcore: true });
+  const mins = Math.floor((audio.duration || 0) / 60);
+  const secs = String((audio.duration || 0) % 60).padStart(2, "0");
+  // Titre + durée + poids DANS la bulle audio (légende), plus de second
+  // message texte après l'envoi.
+  const caption = `🎵 *${audio.title}*\n⏱ ${mins}:${secs} · ${(audio.buffer.length / 1048576).toFixed(1)} Mo`;
   await ctx.natsu.sendMessage(
     ctx.jid,
     {
@@ -217,15 +222,11 @@ async function sendYouTubeAudio(ctx, { input, info } = {}) {
       mimetype: audio.fileName.endsWith(".mp3") ? "audio/mpeg" : "audio/mp4",
       fileName: audio.fileName,
       ptt: false,
+      caption,
       contextInfo: config.contextInfo,
     },
     { quoted: ctx.m },
   );
-  const mins = Math.floor((audio.duration || 0) / 60);
-  const secs = String((audio.duration || 0) % 60).padStart(2, "0");
-  await ctx.reply({
-    text: `🎵 *${audio.title}*\n⏱ ${mins}:${secs} · ${(audio.buffer.length / 1048576).toFixed(1)} Mo`,
-  });
 }
 
 // Envoi vidéo partagé par `video` / `ytmp4` et le bouton 🎬 Vidéo.
