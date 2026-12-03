@@ -727,3 +727,14 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
   `commands.js`.
 - **Menu** (`lib/whatsapp.js`) : `REACT_STEP_MS` 900 -> 500, plus de pause
   après ✅ : les 3 réactions prennent ~1,5 s au total.
+
+## 2026-12-03 (46) — bandeau Meta AI en haut du menu
+- `menu.js` : `waMetaBanner()` ajoute en tête de CHAQUE menu :
+  `*Meta AI* ☑️ • Statut` puis `👤 Contact: +242 05 332 3191`.
+  Numéro réglable par `META_AI_CONTACT` (sinon `OWNER_CONTACT`).
+- `lib/menuButtons.js` : `buildMenuButtons({ logo })` place une
+  `externalAdReply` dans le corps du message interactif — carte « Meta AI »
+  avec le logo Meta AI en vignette, sans toucher au texte ni aux boutons.
+- `assets/meta-ai-logo.png` : logo généré (dégradé violet/magenta, 128 px),
+  préchargé au démarrage et aussi utilisé par le repli en texte simple.
+- Le menu reste un seul message ; le bandeau ajoute 2 lignes (~60 caractères).

@@ -251,6 +251,30 @@ const WA_BUG_ITEM = (command) => `> ⫹⫺ ${command} ${WA_BUG_SUFFIX}`;
 // message (boutons) porte déjà la signature.
 const WA_FOOTER = "";
 
+// ── Bandeau « Meta AI • Statut » ──────────────────────────────
+// Affiché tout en haut de chaque menu, avant le cadre. Reprend la carte du
+// contact : nom vérifié, statut, et le numéro de contact du bot.
+const META_CONTACT = (() => {
+  const raw = String(process.env.META_AI_CONTACT || process.env.OWNER_CONTACT || "242053323191")
+    .replace(/\D/g, "");
+  if (!raw) return "";
+  // Format lisible : +242 05 332 3191 (indicatif + 2 + 3 + 4 chiffres).
+  const cc = raw.slice(0, 3);
+  const rest = raw.slice(3);
+  let groups;
+  if (rest.length === 9) groups = [rest.slice(0, 2), rest.slice(2, 5), rest.slice(5)];
+  else if (rest.length === 8) groups = [rest.slice(0, 2), rest.slice(2, 5), rest.slice(5)];
+  else groups = [rest];
+  return `+${cc} ${groups.join(" ")}`.trim();
+})();
+
+function waMetaBanner() {
+  return [
+    `*Meta AI* ☑️ • Statut`,
+    `👤 Contact: ${META_CONTACT}`,
+  ];
+}
+
 // Tête du menu : format demandé par l'utilisateur, sans rien ajouter ni
 // retirer (`> .` fait partie du modèle affiché).
 function waHeaderLines({ user }) {
@@ -300,7 +324,8 @@ function waSectionBlocks() {
 
 function buildWaMenu({ user = "User" } = {}) {
   const header = [WA_HEADER_TOP, ...waHeaderLines({ user }), WA_HEADER_BOTTOM].join("\n");
-  return [header, ...waSectionBlocks(), WA_FOOTER]
+  // Bandeau Meta AI au-dessus du cadre, sur chaque menu.
+  return [waMetaBanner().join("\n"), header, ...waSectionBlocks(), WA_FOOTER]
     .filter(Boolean)
     .join("\n\n")
     .replace(/\n\n\n+/g, "\n\n");
@@ -325,4 +350,4 @@ function splitWaMenu(text, maxLength = 3500) {
   return chunks;
 }
 
-module.exports = { buildTelegramMenu, buildWaMenu, splitWaMenu, uptime, WA_TEXT_LIMIT, WA_MENU_FOOTER, SECTIONS: mergedSections() };
+module.exports = { buildTelegramMenu, buildWaMenu, splitWaMenu, uptime, WA_TEXT_LIMIT, WA_MENU_FOOTER, waMetaBanner, META_CONTACT, SECTIONS: mergedSections() };
