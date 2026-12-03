@@ -696,3 +696,21 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
 - Sans cookies, le bot fonctionne comme avant. Une IP de datacenter (Railway)
   est bloquée par YouTube sur une partie des vidéos : les cookies d'un compte
   Google connecté débloquent.
+
+## 2026-12-03 (44) — source de secours Trashcore quand l'IP est bloquée
+- **Problème** : sur Railway, YouTube bloque l'IP pour une partie des vidéos.
+  Tous les `player_client` échouaient, et le repli de format tournait 12 fois
+  (~45 s) avant d'afficher l'erreur.
+- **Secours** : `lib/ytdlp.js` interroge `https://api.drextrash.online`
+  (Trashcore API, sans clé) **seulement après** l'échec de yt-dlp.
+  - recherche : `/search/youtubev2` puis `/search/youtube` ;
+  - audio : `/downloader/ytmp3`, `ytmp3v1`, `ytmp3v6` ;
+  - vidéo : `/downloader/ytmp4`, `ytmp4v1`, `ytmp4v6` (qualité `360` puis `480`).
+  Le lien renvoyé est téléchargé par le bot, puis vérifié (`ftyp` / `ID3`)
+  pour ne pas envoyer une page d'erreur à la place du média.
+- **Blocage IP mémorisé 10 min** (`noteIpBlock` / `ipIsBlocked`) : après deux
+  clients refusés pour « confirm you're not a bot », on s'arrête tout de suite
+  et on passe à l'API. Sur une vidéo bloquée : ~12 s au total au lieu de ~47 s.
+- **Chemin normal inchangé** : yt-dlp reste prioritaire (recherche complète
+  avec vues), l'API n'est qu'un filet.
+- Nouvelle variable facultative `TRASHCORE_API` pour changer de base URL.
