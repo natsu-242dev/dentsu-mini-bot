@@ -714,3 +714,16 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
 - **Chemin normal inchangé** : yt-dlp reste prioritaire (recherche complète
   avec vues), l'API n'est qu'un filet.
 - Nouvelle variable facultative `TRASHCORE_API` pour changer de base URL.
+
+## 2026-12-03 (45) — API en premier, réactions rapides
+- **Ordre inversé** (`lib/ytdlp.js`) : Trashcore (api.drextrash.online) est
+  désormais la source PRINCIPALE pour `search`, `downloadAudio`,
+  `downloadVideo` ; yt-dlp ne sert que de secours. Raison : l'API répond en
+  1-2 s et son IP n'est pas bloquée par YouTube, contrairement à Railway.
+- **Disjoncteur API** : délais réduits (8 s recherche, 12 s résolution) et
+  `apiDownUntil` (3 min) après une erreur réseau/5xx. Évite d'attendre ~20 s
+  quand l'API est hors ligne (522 Cloudflare) — mesuré : 39 s -> 8 s.
+- **Réaction 📥** immédiate sur `play`/`song` (avant la recherche), dans
+  `commands.js`.
+- **Menu** (`lib/whatsapp.js`) : `REACT_STEP_MS` 900 -> 500, plus de pause
+  après ✅ : les 3 réactions prennent ~1,5 s au total.

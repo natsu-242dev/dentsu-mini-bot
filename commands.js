@@ -252,6 +252,8 @@ async function handlePlayChoice(ctx) {
   if (!input) return ctx.reply({ text: "❌ Envoie un titre ou un lien YouTube après play/song." });
   const { search } = require("./lib/ytdlp");
   const mediaChoice = require("./lib/mediaChoice");
+  // Réaction immédiate : l'utilisateur voit que la recherche est lancée.
+  try { await ctx.natsu.sendMessage(ctx.jid, { react: { text: "📥", key: ctx.m.key } }); } catch {}
   try {
     const info = await search(input);
     const token = mediaChoice.rememberChoice({ info, query: input, jid: ctx.jid });
