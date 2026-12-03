@@ -684,3 +684,15 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
   vidéos reste bloquée sur les IP de datacenter (Railway) : c'est une limite
   de YouTube, pas du bot — les vidéos populaires passent (testé : audio 3,3 Mo
   et vidéo 11,3 Mo téléchargés).
+
+## 2026-12-03 (43) — cookies YouTube : format robuste
+- `cookiesPath()` accepte trois formes pour `YT_COOKIES` :
+  1. un **chemin** de fichier existant ;
+  2. le **contenu** Netscape collé directement (les `\n` / `\t` échappés sont
+     convertis, l'en-tête `# Netscape HTTP Cookie File` est ajouté s'il
+     manque) ;
+  3. le contenu en **base64** (avec ou sans préfixe `base64:`), pratique car
+     une seule ligne.
+- Sans cookies, le bot fonctionne comme avant. Une IP de datacenter (Railway)
+  est bloquée par YouTube sur une partie des vidéos : les cookies d'un compte
+  Google connecté débloquent.
