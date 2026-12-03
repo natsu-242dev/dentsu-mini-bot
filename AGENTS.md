@@ -766,3 +766,16 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
   audio. Plus de second message texte après le média.
 - Les moteurs qui échouent restent visibles dans les logs
   (`api audio: ytmp3v1 refusé — …`) pour diagnostiquer une panne d'API.
+
+## 2026-12-03 (50) — réponses qui n'arrivent pas / citation « en attente »
+- Cause : la réponse partait vers le numéro réel (`242…@s.whatsapp.net`) alors
+  que la citation gardait la clé d'origine (`123…@lid`). Le client ne retrouve
+  pas le message cité et affiche « En attente de ce message ».
+- `alignQuoted(jid, options)` réécrit la clé citée avec le JID d'envoi. Branché
+  dans le wrapper `natsu.sendMessage`, dans `sendWithFallback` et dans
+  `sendInteractiveMenu`.
+- `handleCommand` : adresse principale inchangée (numéro réel), mais un
+  `sendChat()` réessaie vers la conversation d'origine si l'envoi échoue.
+  `ctx.sendChat` / `ctx.altJid` exposés aux commandes.
+- BUG MENU vérifié : `void-crash` envoie bien ses 35 messages (texte,
+  position, image) — ce n'était pas une régression du runner.
