@@ -293,7 +293,7 @@ reg(["play", "song", "play2"], handlePlayChoice, "DOWNLOAD", "YouTube audio ou v
 reg(["play-audio"], async (ctx) => {
   const token = String(ctx.args?.[0] || ctx.text || "").trim().split(/\s+/)[0];
   const mediaChoice = require("./lib/mediaChoice");
-  const entry = mediaChoice.takeChoice(token, ctx.jid);
+  const entry = mediaChoice.getChoice(token, ctx.jid);
   if (!entry) {
     return ctx.reply({ text: "⌛ Ce choix a expiré. Relance *.play <titre>*." });
   }
@@ -307,7 +307,7 @@ reg(["play-audio"], async (ctx) => {
 reg(["play-video"], async (ctx) => {
   const token = String(ctx.args?.[0] || ctx.text || "").trim().split(/\s+/)[0];
   const mediaChoice = require("./lib/mediaChoice");
-  const entry = mediaChoice.takeChoice(token, ctx.jid);
+  const entry = mediaChoice.getChoice(token, ctx.jid);
   if (!entry) {
     return ctx.reply({ text: "⌛ Ce choix a expiré. Relance *.play <titre>*." });
   }

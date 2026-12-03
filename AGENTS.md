@@ -668,3 +668,19 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
   `Running:`, `Owner:`, `Language:`.
 - Cadre compact : `╭──⧼ … ⧽──≽` / `╰──────────────⭓` (avant : 3 tirets et
   17, la ligne passait à la ligne sur mobile).
+
+## 2026-12-03 (42) — carte play : jeton réutilisable + blocage YouTube
+- **Jeton Audio/Vidéo non consommé** (`lib/mediaChoice.js`) : `getChoice()`
+  remplace `takeChoice()`. On peut cliquer 🎵 Audio puis 🎬 Vidéo sur la même
+  carte, ou recliquer après un échec. Le message « Ce choix a expiré » ne
+  s'affiche plus au 2e clic ; le jeton expire seulement après 15 min.
+- **Blocage YouTube** (`lib/ytdlp.js`) : `runWithClients()` réessaie le
+  téléchargement avec plusieurs clients
+  (`tv`, `android`, `ios`, `web_safari`) avant d'abandonner.
+  `humanError()` traduit « Sign in to confirm you're not a bot » en message
+  clair au lieu de la sortie brute de yt-dlp.
+- **Cookies facultatifs** : `YT_COOKIES` (contenu Netscape ou chemin de
+  fichier) est passé à yt-dlp via `--cookies`. Sans lui, une partie des
+  vidéos reste bloquée sur les IP de datacenter (Railway) : c'est une limite
+  de YouTube, pas du bot — les vidéos populaires passent (testé : audio 3,3 Mo
+  et vidéo 11,3 Mo téléchargés).
