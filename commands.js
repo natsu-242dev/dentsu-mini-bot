@@ -209,7 +209,7 @@ function nexrayErrorMessage(error) {
 // 🎵 Audio de la carte de choix.
 async function sendYouTubeAudio(ctx, { input, info } = {}) {
   const { downloadAudio } = require("./lib/ytdlp");
-  const audio = await downloadAudio(input, { maxMb: 64, info });
+  const audio = await downloadAudio(input, { maxMb: 64, info, preferTrashcore: true });
   await ctx.natsu.sendMessage(
     ctx.jid,
     {
@@ -231,7 +231,7 @@ async function sendYouTubeAudio(ctx, { input, info } = {}) {
 // Envoi vidéo partagé par `video` / `ytmp4` et le bouton 🎬 Vidéo.
 async function sendYouTubeVideo(ctx, { input, info } = {}) {
   const { downloadVideo } = require("./lib/ytdlp");
-  const video = await downloadVideo(input, { maxMb: 60, info });
+  const video = await downloadVideo(input, { maxMb: 60, info, preferTrashcore: true });
   await ctx.natsu.sendMessage(
     ctx.jid,
     {
