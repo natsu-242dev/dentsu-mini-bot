@@ -632,3 +632,30 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
 ## 2026-12-02 (39) — texte du bouton OWNER
 - `OWNER_TEXT` (lib/menuButtons.js) = « 𝗛𝗶 𝗡𝗮𝘁𝘀𝘂𝗧𝗲𝗰𝗵'𝘀 I 𝗻𝗲𝗲𝗱 𝘆𝗼𝘂𝗿 𝗵𝗲𝗹𝗽 🙌🏽 »,
   fourni tel quel. S'applique au bouton et au lien texte de repli.
+
+## 2026-12-03 (40) — menu épuré, vitesse, carte Audio/Vidéo
+- **Tête du menu** (`menu.js`) : format fourni par l'utilisateur, à l'identique
+  (`╭───⧼ *D̲E̲N̲T̲S̲U̲ M̲I̲N̲I̲ B̲O̲T̲* ⧽───≽` … `╰─────────────────⭓`), avec les six
+  champs Mode / Creator / Version / Running / Owner / Language. Mode = vrai
+  mode (`state.isSelfMode()`), langue = celle de `.lang`.
+- **Pied de page retiré** : plus de `> By NatsuTech's for dentsu'project`
+  (`WA_FOOTER = ""`, filtré dans `buildWaMenu`). Le pied du message interactif
+  (`Made with ❤️ By NatsuTech's`) reste.
+- **`.menu`** : plus de réactions 📡/🩸/✅ ni de barre de chargement 0→100 %
+  (≈4,7 s d'attente supprimés). Le menu part directement, en un seul message.
+  `renderLoadingBar` / `sendMenuLoadingProgress` et les clés `loading.*` sont
+  supprimés.
+- **Mode self** : plus de réaction 🔒 pour les autres utilisateurs, retour
+  silencieux (les commandes de base restent autorisées).
+- **Vitesse** : `mergedSections()` est mis en cache (était reconstruit à chaque
+  `.menu`, avec un `spawnSync ffmpeg` bloquant ≈160 ms → ~1 ms maintenant) ;
+  test ffmpeg mémorisé ; `checkGroupGuards` ne demande les métadonnées du
+  groupe que si antibot/antitag est actif (avant : un aller-retour réseau par
+  message de groupe) ; le menu n'est plus construit deux fois.
+- **Carte « Choose the format: »** (`lib/mediaChoice.js`) : `.play` / `.song` /
+  `.play2` cherchent la vidéo, affichent titre, durée, vues et chaîne avec la
+  miniature, puis trois boutons — 🎵 Audio, 🎬 Vidéo, 🌐 FREE BOT WEBSITE.
+  Les boutons envoient de vraies commandes `play-audio <jeton>` /
+  `play-video <jeton>` (15 min de validité, liées à la conversation) ; le
+  résultat de recherche est réutilisé, donc pas de second `yt-dlp`. Repli en
+  texte si le client refuse le message interactif.

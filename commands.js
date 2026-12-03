@@ -204,35 +204,120 @@ function nexrayErrorMessage(error) {
 
 // Téléchargement YouTube via yt-dlp (aucune API tierce, donc pas de
 // « NexRay 500 » ni « Received null » quand les services publics tombent).
+
+// Envoi audio partagé par `play`, `song`, `play2`, `ytmp3` et le bouton
+// 🎵 Audio de la carte de choix.
+async function sendYouTubeAudio(ctx, { input, info } = {}) {
+  const { downloadAudio } = require("./lib/ytdlp");
+  const audio = await downloadAudio(input, { maxMb: 64, info });
+  await ctx.natsu.sendMessage(
+    ctx.jid,
+    {
+      audio: audio.buffer,
+      mimetype: audio.fileName.endsWith(".mp3") ? "audio/mpeg" : "audio/mp4",
+      fileName: audio.fileName,
+      ptt: false,
+      contextInfo: config.contextInfo,
+    },
+    { quoted: ctx.m },
+  );
+  const mins = Math.floor((audio.duration || 0) / 60);
+  const secs = String((audio.duration || 0) % 60).padStart(2, "0");
+  await ctx.reply({
+    text: `🎵 *${audio.title}*\n⏱ ${mins}:${secs} · ${(audio.buffer.length / 1048576).toFixed(1)} Mo`,
+  });
+}
+
+// Envoi vidéo partagé par `video` / `ytmp4` et le bouton 🎬 Vidéo.
+async function sendYouTubeVideo(ctx, { input, info } = {}) {
+  const { downloadVideo } = require("./lib/ytdlp");
+  const video = await downloadVideo(input, { maxMb: 60, info });
+  await ctx.natsu.sendMessage(
+    ctx.jid,
+    {
+      video: video.buffer,
+      mimetype: "video/mp4",
+      caption: `🎬 *${video.title}*`,
+      contextInfo: config.contextInfo,
+    },
+    { quoted: ctx.m },
+  );
+}
+
+// `play` / `song` : on cherche d'abord la vidéo, on affiche ses détails et
+// les boutons Audio / Vidéo. Le téléchargement ne démarre qu'après le choix
+// (comportement de la carte « Choose the format: »).
+async function handlePlayChoice(ctx) {
+  const input = String(ctx.text || "").trim();
+  if (!input) return ctx.reply({ text: "❌ Envoie un titre ou un lien YouTube après play/song." });
+  const { search } = require("./lib/ytdlp");
+  const mediaChoice = require("./lib/mediaChoice");
+  try {
+    const info = await search(input);
+    const token = mediaChoice.rememberChoice({ info, query: input, jid: ctx.jid });
+    try {
+      await mediaChoice.sendChoiceCard(ctx.natsu, ctx.jid, { info, token, quoted: ctx.m });
+    } catch (error) {
+      // Client qui refuse le message interactif : on garde le service en
+      // envoyant les détails + la consigne en texte simple.
+      console.warn("play : carte de choix refusée —", error?.message);
+      await ctx.reply({
+        text: [
+          mediaChoice.buildChoiceBody(info),
+          "",
+          `Réponds *.play-audio ${token}* ou *.play-video ${token}*.`,
+        ].join("\n"),
+      });
+    }
+  } catch (error) {
+    console.error("play/song search error:", error.message);
+    await ctx.reply({ text: `❌ ${error.message}` });
+  }
+}
+
 async function handleYouTubeAudio(ctx) {
   const input = String(ctx.text || "").trim();
   if (!input) return ctx.reply({ text: "❌ Envoie un titre ou un lien YouTube après play/song/ytmp3." });
   try {
-    const { downloadAudio } = require("./lib/ytdlp");
-    const audio = await downloadAudio(input, { maxMb: 64 });
-    await ctx.natsu.sendMessage(
-      ctx.jid,
-      {
-        audio: audio.buffer,
-        mimetype: audio.fileName.endsWith(".mp3") ? "audio/mpeg" : "audio/mp4",
-        fileName: audio.fileName,
-        ptt: false,
-        contextInfo: config.contextInfo,
-      },
-      { quoted: ctx.m },
-    );
-    const mins = Math.floor((audio.duration || 0) / 60);
-    const secs = String((audio.duration || 0) % 60).padStart(2, "0");
-    await ctx.reply({
-      text: `🎵 *${audio.title}*\n⏱ ${mins}:${secs} · ${(audio.buffer.length / 1048576).toFixed(1)} Mo`,
-    });
+    await sendYouTubeAudio(ctx, { input });
   } catch (error) {
     console.error("play/song error:", error.message);
     await ctx.reply({ text: `❌ ${error.message}` });
   }
 }
 
-reg(["play", "song", "play2"], handleYouTubeAudio, "DOWNLOAD", "Audio YouTube");
+// La carte de choix est la porte d'entrée de `play` / `song` / `play2`.
+reg(["play", "song", "play2"], handlePlayChoice, "DOWNLOAD", "YouTube audio ou vidéo");
+// Boutons de la carte : de vraies commandes, donc le routeur les reconnaît
+// comme n'importe quelle autre (aucun état parallèle à maintenir).
+reg(["play-audio"], async (ctx) => {
+  const token = String(ctx.args?.[0] || ctx.text || "").trim().split(/\s+/)[0];
+  const mediaChoice = require("./lib/mediaChoice");
+  const entry = mediaChoice.takeChoice(token, ctx.jid);
+  if (!entry) {
+    return ctx.reply({ text: "⌛ Ce choix a expiré. Relance *.play <titre>*." });
+  }
+  try {
+    await sendYouTubeAudio(ctx, { input: entry.query, info: entry.info });
+  } catch (error) {
+    console.error("play-audio error:", error.message);
+    await ctx.reply({ text: `❌ ${error.message}` });
+  }
+}, "DOWNLOAD", "Audio du choix play");
+reg(["play-video"], async (ctx) => {
+  const token = String(ctx.args?.[0] || ctx.text || "").trim().split(/\s+/)[0];
+  const mediaChoice = require("./lib/mediaChoice");
+  const entry = mediaChoice.takeChoice(token, ctx.jid);
+  if (!entry) {
+    return ctx.reply({ text: "⌛ Ce choix a expiré. Relance *.play <titre>*." });
+  }
+  try {
+    await sendYouTubeVideo(ctx, { input: entry.query, info: entry.info });
+  } catch (error) {
+    console.error("play-video error:", error.message);
+    await ctx.reply({ text: `❌ ${error.message}` });
+  }
+}, "DOWNLOAD", "Vidéo du choix play");
 
 // • tt / tiktok — API: https://api.tikwm.com/?url=...&hd=1
 reg(["tt", "tiktok"], async (ctx) => {
@@ -284,18 +369,7 @@ reg(["fb", "facebook"], async (ctx) => {
 reg(["ytmp4", "video"], async (ctx) => {
   if (!ctx.text) return ctx.reply({ text: "❌ Exemple — video <nom ou url>" });
   try {
-    const { downloadVideo } = require("./lib/ytdlp");
-    const video = await downloadVideo(ctx.text, { maxMb: 60 });
-    await ctx.natsu.sendMessage(
-      ctx.jid,
-      {
-        video: video.buffer,
-        mimetype: "video/mp4",
-        caption: `🎬 *${video.title}*`,
-        contextInfo: config.contextInfo,
-      },
-      { quoted: ctx.m },
-    );
+    await sendYouTubeVideo(ctx, { input: ctx.text });
   } catch (e) { await ctx.reply({ text: `❌ ${e.message}` }); }
 }, "DOWNLOAD", "YouTube video");
 
@@ -674,7 +748,10 @@ reg("remind", (ctx) => {
 
 // ════════════════════════════════════════════════════════════════
 function listAll() { return Object.keys(REGISTRY).sort(); }
-module.exports = { REGISTRY, CATEGORIES, listAll, fetchAnimeImage, handleYouTubeAudio };
+module.exports = {
+  REGISTRY, CATEGORIES, listAll, fetchAnimeImage,
+  handleYouTubeAudio, handlePlayChoice, sendYouTubeAudio, sendYouTubeVideo,
+};
 
 // ════════════════════════════════════════════════════════════════
 // 🔞 +18 — NSFW (waifu.pics nsfw)

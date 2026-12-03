@@ -11,6 +11,7 @@
 const config = require("./config");
 const { spawnSync } = require("child_process");
 const i18n = require("./lib/i18n");
+const state = require("./lib/state");
 
 const SMALL_CAPS = { a: "ᴀ", b: "ʙ", c: "ᴄ", d: "ᴅ", e: "ᴇ", f: "ꜰ", g: "ɢ", h: "ʜ", i: "ɪ", j: "ᴊ", k: "ᴋ", l: "ʟ", m: "ᴍ", n: "ɴ", o: "ᴏ", p: "ᴘ", q: "ǫ", r: "ʀ", s: "ꜱ", t: "ᴛ", u: "ᴜ", v: "ᴠ", w: "ᴡ", x: "x", y: "ʏ", z: "ᴢ" };
 function smallCaps(value) { return String(value ?? "").replace(/[A-Za-z]/g, (letter) => SMALL_CAPS[letter.toLowerCase()] || letter); }
@@ -124,7 +125,29 @@ const CATEGORY_TO_SECTION = {
   ADVER: "ADVER", "+18": "+18", TOOL: "TOOL / HELP",
   LOVE: "LOVE", BUG: "BUG", CRASH: "BUG MENU",
 };
+// Sections du menu : elles ne changent pas en cours d'exécution, mais elles
+// étaient reconstruites (avec un `spawnSync ffmpeg`) à CHAQUE `.menu`, ce qui
+// coûtait ~160 ms avant même le premier octet envoyé. On garde le résultat en
+// cache et on le recalcule seulement si le nombre de commandes enregistrées
+// change (nouveau module chargé).
+let _sectionsCache = null;
+let _sectionsKey = "";
+let ffmpegCache = null;
+
 function mergedSections() {
+  const cacheKey = (() => {
+    try {
+      const cmds = require("./commands");
+      return `${Object.keys(cmds.CATEGORIES || {}).length}:${Object.keys(cmds.REGISTRY || {}).length}`;
+    } catch { return ""; }
+  })();
+  if (_sectionsCache && cacheKey === _sectionsKey) return _sectionsCache;
+  _sectionsKey = cacheKey;
+  _sectionsCache = buildMergedSections();
+  return _sectionsCache;
+}
+
+function buildMergedSections() {
   let CATS = {};
   let REG = {};
   try { CATS = require("./commands").CATEGORIES || {}; REG = require("./commands").REGISTRY || {}; } catch {}
@@ -140,8 +163,13 @@ function mergedSections() {
   }
   const BUILTIN = new Set(["menu","help","list","bugmenu","bug","bugreport","report","ping","alive","runtime","uptime","infobot","owner","weather","translate","lyrics"]);
   const ffmpegReady = () => {
-    try { return spawnSync("ffmpeg", ["-version"], { stdio: "ignore", timeout: 2000 }).status === 0; }
-    catch { return false; }
+    // `spawnSync` bloque l'event loop ~160 ms : un seul test, puis on réutilise
+    // le résultat (ffmpeg ne s'installe pas pendant que le bot tourne).
+    if (ffmpegCache === null) {
+      try { ffmpegCache = spawnSync("ffmpeg", ["-version"], { stdio: "ignore", timeout: 2000 }).status === 0; }
+      catch { ffmpegCache = false; }
+    }
+    return ffmpegCache;
   };
   const REAL = (name) => {
     if (!BUILTIN.has(name) && !REG[name]) return false;
@@ -208,8 +236,8 @@ const WA_MENU_FOOTER = "Made with ❤️ By NatsuTech's";
 //   > ⫹⫺ ᴛᴀɢᴀʟ
 //   ╰───────────
 //   > By Dentsu'project Bot
-const WA_HEADER_TOP = "╔─────────────────╗";
-const WA_HEADER_BOTTOM = "╚─────────────────╝";
+const WA_HEADER_TOP = "╭───⧼  *D̲E̲N̲T̲S̲U̲ M̲I̲N̲I̲ B̲O̲T̲* ⧽───≽";
+const WA_HEADER_BOTTOM = "╰─────────────────⭓";
 const WA_SECTION_HEAD = (icon, name) => `╭───⧼  ${icon}*${name}* ⧽──≽`;
 const WA_SECTION_FOOT = "╰───────────";
 const WA_ITEM = (command) => `> ⫹⫺ ${command}`;
@@ -217,19 +245,25 @@ const WA_ITEM = (command) => `> ⫹⫺ ${command}`;
 // 242xxx — exemple « crash-io 242xxx ».
 const WA_BUG_SUFFIX = "242xxx";
 const WA_BUG_ITEM = (command) => `> ⫹⫺ ${command} ${WA_BUG_SUFFIX}`;
-const WA_FOOTER = "> By NatsuTech's for dentsu'project";
+// Plus de ligne « > By NatsuTech's for dentsu'project » : le pied de page du
+// message (boutons) porte déjà la signature.
+const WA_FOOTER = "";
 
+// Tête du menu : format demandé par l'utilisateur, sans rien ajouter ni
+// retirer (`> .` fait partie du modèle affiché).
 function waHeaderLines({ user }) {
-  // L'en-tête suit la langue choisie avec `.lang` (fr / en / ln / es).
+  // Le mode affiché est le vrai mode du bot (self / public), et la langue est
+  // celle choisie avec `.lang`.
+  const mode = state.isSelfMode() ? "Self" : "Public";
+  const language = (i18n.LANG_META[i18n.getLang()] || {}).name || i18n.getLang();
   return [
-    "      *DENTSU MINI BOT*",
-    "",
-    `➠ ${i18n.t("menu.mode")} : ${i18n.t("menu.public")}`,
-    `➠ ${i18n.t("menu.creator")} : natsu`,
-    `➠ ${i18n.t("menu.version")} : Lasted`,
-    `➠ ${i18n.t("menu.uptime")} : ${uptime(process.uptime())}`,
-    `➠ ${i18n.t("menu.user")} : ${smallCaps(user)}`,
-    `➠ ${i18n.t("menu.language")} : ${(i18n.LANG_META[i18n.getLang()] || {}).name || i18n.getLang()}`,
+    "> .",
+    `> *【🌐】Mode :* ${mode}`,
+    `> *【👨🏾‍💻】Creator :* ${config.DEV || "NatsuTech's"}`,
+    `> *【〽️】Version  :* ${config.VERSION || "Lasted"}`,
+    `> *【🏓】Running  :* ${uptime(process.uptime())}`,
+    `> *【👤】Owner :* ${user}`,
+    `> *【🗣️】Language :* ${language}`,
   ];
 }
 
@@ -262,7 +296,10 @@ function waSectionBlocks() {
 
 function buildWaMenu({ user = "User" } = {}) {
   const header = [WA_HEADER_TOP, ...waHeaderLines({ user }), WA_HEADER_BOTTOM].join("\n");
-  return [header, ...waSectionBlocks(), WA_FOOTER].join("\n\n").replace(/\n\n\n+/g, "\n\n");
+  return [header, ...waSectionBlocks(), WA_FOOTER]
+    .filter(Boolean)
+    .join("\n\n")
+    .replace(/\n\n\n+/g, "\n\n");
 }
 
 function splitWaMenu(text, maxLength = 3500) {
