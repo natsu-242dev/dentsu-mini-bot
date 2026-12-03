@@ -738,3 +738,12 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
 - `assets/meta-ai-logo.png` : logo généré (dégradé violet/magenta, 128 px),
   préchargé au démarrage et aussi utilisé par le repli en texte simple.
 - Le menu reste un seul message ; le bandeau ajoute 2 lignes (~60 caractères).
+
+## 2026-12-03 (47) — bandeau Meta AI à la place de la citation
+- Le bandeau doit occuper le haut de la bulle, là où WhatsApp affichait
+  « Vous / Menu » (citation) puis la grande photo d'en-tête.
+- `sendWaMenuMessage` n'envoie donc plus `quoted` et n'ajoute plus la photo
+  d'en-tête : le premier élément visible est la ligne `Meta AI ☑️ • Statut`
+  et `👤 Contact: …`.
+- `buildMenuButtons` ne pose plus d'`externalAdReply` (non rendu dans un
+  message interactif, il aurait fait doublon).
