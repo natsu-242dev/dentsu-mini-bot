@@ -324,8 +324,9 @@ function waSectionBlocks() {
 
 function buildWaMenu({ user = "User" } = {}) {
   const header = [WA_HEADER_TOP, ...waHeaderLines({ user }), WA_HEADER_BOTTOM].join("\n");
-  // Bandeau Meta AI au-dessus du cadre, sur chaque menu.
-  return [waMetaBanner().join("\n"), header, ...waSectionBlocks(), WA_FOOTER]
+  // Plus de bandeau en texte : la carte « Meta AI » est posée par WhatsApp
+  // au-dessus de la bulle (externalAdReply), à la place de la citation.
+  return [header, ...waSectionBlocks(), WA_FOOTER]
     .filter(Boolean)
     .join("\n\n")
     .replace(/\n\n\n+/g, "\n\n");

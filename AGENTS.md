@@ -747,3 +747,13 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
   et `👤 Contact: …`.
 - `buildMenuButtons` ne pose plus d'`externalAdReply` (non rendu dans un
   message interactif, il aurait fait doublon).
+
+## 2026-12-03 (48) — carte Meta AI à la place de la citation
+- Le bandeau n'est plus du texte dans le menu : il est rendu par WhatsApp via
+  `externalAdReply`, exactement là où s'affichait la citation.
+- `metaAiCard()` (`lib/whatsapp.js`) : titre `Meta AI ☑️ • Statut`, corps
+  `👤 Contact: +242 05 332 3191`, logo Meta AI en vignette, `mediaUrl` +
+  `sourceUrl` requis par WhatsApp.
+- `buildMenuButtons` reste inchangé (texte + boutons + photo d'en-tête) ;
+  la carte est posée dans `interactiveMessage.contextInfo`.
+- `buildWaMenu` ne préfixe plus le menu par les 2 lignes de texte.
