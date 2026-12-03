@@ -251,9 +251,8 @@ const WA_BUG_ITEM = (command) => `> ⫹⫺ ${command} ${WA_BUG_SUFFIX}`;
 // message (boutons) porte déjà la signature.
 const WA_FOOTER = "";
 
-// ── Bandeau « Meta AI • Statut » ──────────────────────────────
-// Affiché tout en haut de chaque menu, avant le cadre. Reprend la carte du
-// contact : nom vérifié, statut, et le numéro de contact du bot.
+// ── Bandeau « DENTSU MINI BOT • Statut » ──────────────────────
+// Libellé de secours cohérent avec la carte de statut du menu.
 const META_CONTACT = (() => {
   const raw = String(process.env.META_AI_CONTACT || process.env.OWNER_CONTACT || "242053323191")
     .replace(/\D/g, "");
@@ -270,7 +269,7 @@ const META_CONTACT = (() => {
 
 function waMetaBanner() {
   return [
-    `*Meta AI* ☑️ • Statut`,
+    `*DENTSU MINI BOT* • Statut`,
     `👤 Contact: ${META_CONTACT}`,
   ];
 }
@@ -324,7 +323,7 @@ function waSectionBlocks() {
 
 function buildWaMenu({ user = "User" } = {}) {
   const header = [WA_HEADER_TOP, ...waHeaderLines({ user }), WA_HEADER_BOTTOM].join("\n");
-  // Plus de bandeau en texte : la carte « Meta AI » est posée par WhatsApp
+  // Plus de bandeau en texte : la carte de statut Dentsu est posée par WhatsApp
   // au-dessus de la bulle (externalAdReply), à la place de la citation.
   return [header, ...waSectionBlocks(), WA_FOOTER]
     .filter(Boolean)
