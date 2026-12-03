@@ -236,8 +236,10 @@ const WA_MENU_FOOTER = "Made with ❤️ By NatsuTech's";
 //   > ⫹⫺ ᴛᴀɢᴀʟ
 //   ╰───────────
 //   > By Dentsu'project Bot
-const WA_HEADER_TOP = "╭───⧼  *D̲E̲N̲T̲S̲U̲ M̲I̲N̲I̲ B̲O̲T̲* ⧽───≽";
-const WA_HEADER_BOTTOM = "╰─────────────────⭓";
+// Cadre de la tête : resserré (moins de tirets, pas de double espace après
+// ⧼ ni avant ⧽), pour éviter que la ligne ne passe à la ligne sur mobile.
+const WA_HEADER_TOP = "╭──⧼ *D̲E̲N̲T̲S̲U̲ M̲I̲N̲I̲ B̲O̲T̲* ⧽──≽";
+const WA_HEADER_BOTTOM = "╰──────────────⭓";
 const WA_SECTION_HEAD = (icon, name) => `╭───⧼  ${icon}*${name}* ⧽──≽`;
 const WA_SECTION_FOOT = "╰───────────";
 const WA_ITEM = (command) => `> ⫹⫺ ${command}`;
@@ -256,14 +258,16 @@ function waHeaderLines({ user }) {
   // celle choisie avec `.lang`.
   const mode = state.isSelfMode() ? "Self" : "Public";
   const language = (i18n.LANG_META[i18n.getLang()] || {}).name || i18n.getLang();
+  // Pas d'espace entre le libellé et les deux-points : « Mode: », pas
+  // « Mode : ». Le cadre reste aligné et plus compact sur mobile.
   return [
     "> .",
-    `> *【🌐】Mode :* ${mode}`,
-    `> *【👨🏾‍💻】Creator :* ${config.DEV || "NatsuTech's"}`,
-    `> *【〽️】Version  :* ${config.VERSION || "Lasted"}`,
-    `> *【🏓】Running  :* ${uptime(process.uptime())}`,
-    `> *【👤】Owner :* ${user}`,
-    `> *【🗣️】Language :* ${language}`,
+    `> *【🌐】Mode:* ${mode}`,
+    `> *【👨🏾‍💻】Creator:* ${config.DEV || "NatsuTech's"}`,
+    `> *【〽️】Version:* ${config.VERSION || "Lasted"}`,
+    `> *【🏓】Running:* ${uptime(process.uptime())}`,
+    `> *【👤】Owner:* ${user}`,
+    `> *【🗣️】Language:* ${language}`,
   ];
 }
 

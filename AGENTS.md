@@ -659,3 +659,12 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
   `play-video <jeton>` (15 min de validité, liées à la conversation) ; le
   résultat de recherche est réutilisé, donc pas de second `yt-dlp`. Repli en
   texte si le client refuse le message interactif.
+
+## 2026-12-03 (41) — tête du menu resserrée
+- Le titre `DENTSU MINI BOT` au-dessus du cadre est retiré : l'en-tête du
+  message interactif n'a plus de titre (`title: ""`), le nom reste dans
+  l'encadré (pas de doublon).
+- Plus d'espace avant les deux-points : `Mode:`, `Creator:`, `Version:`,
+  `Running:`, `Owner:`, `Language:`.
+- Cadre compact : `╭──⧼ … ⧽──≽` / `╰──────────────⭓` (avant : 3 tirets et
+  17, la ligne passait à la ligne sur mobile).
