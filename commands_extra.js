@@ -1766,14 +1766,30 @@ function bugMenuHandlerFor(command) {
   return async (ctx) => {
     const botNumber = String(ctx.natsu?.user?.id || "")
       .split(":")[0].split("@")[0].replace(/[^0-9]/g, "");
-    const senderNumber = String(ctx.m?.key?.participant || (ctx.isGroup ? "" : ctx.jid) || "")
-      .split("@")[0].split(":")[0].replace(/[^0-9]/g, "");
+    // Dans un groupe, l'auteur est `participant` (et son équivalent
+    // `participantAlt` quand WhatsApp fournit un LID) ; `ctx.jid` est le
+    // groupe, pas la personne.
+    const senderNumber = String(
+      ctx.m?.key?.participant
+      || ctx.m?.key?.participantAlt
+      || ctx.senderNumber
+      || (ctx.isGroup ? "" : ctx.jid)
+      || "",
+    ).split("@")[0].split(":")[0].replace(/[^0-9]/g, "");
     const premiumNumbers = (config.PREMIUM_NUMBERS || [])
       .map((number) => String(number).replace(/[^0-9]/g, ""))
       .filter(Boolean);
     const isPremiumNumber = Boolean(senderNumber) && premiumNumbers.some(
       (number) => number === senderNumber || number.endsWith(senderNumber) || senderNumber.endsWith(number),
     );
+    // Liste premium vide = bot public : on n'affiche pas le message premium à
+    // quelqu'un qui ne peut de toute façon jamais y avoir accès. Avant, avec
+    // PREMIUM_NUMBERS non configuré sur Railway, TOUTES les commandes BUG MENU
+    // répondaient « premium » et semblaient donc ne pas fonctionner.
+    if (!premiumNumbers.length && !config.OWNERS.length) {
+      await runBugCommand(ctx, command, profile);
+      return;
+    }
     const isPremium = ctx.m?.key?.fromMe === true
       || Boolean(botNumber && senderNumber && senderNumber === botNumber)
       || isPremiumNumber;
