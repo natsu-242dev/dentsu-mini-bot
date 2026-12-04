@@ -34,3 +34,5 @@ viewonce/
 
 # Rapports de tests générés localement
 test-results/
+# jeton GitHub (jamais poussé : voir scripts/git-auth.sh)
+.github-token

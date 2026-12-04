@@ -607,14 +607,11 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
 - Tests : `test/bugMenu.test.js` (11 tests). `BUG_MENU_TEST=1` supprime les
   pauses et les appels réseau de carte pour garder la suite rapide.
 
-## 2026-12-03 (51) — BUG MENU muet : cause PREMIUM_NUMBERS vide
-- `/diag` montrait `premiumNumbers: 0` et `owners: 0` sur Railway : la
-  vérification premium refusait donc TOUTES les commandes BUG MENU pour
-  n'importe quel numéro (réponse = message premium). Elles semblaient « ne pas
-  répondre ».
-- `bugMenuHandlerFor` : si `PREMIUM_NUMBERS` et `OWNER_NUMBERS` sont vides, le
-  bot est public -> exécution directe (plus de faux message premium).
-- L'auteur est désormais lu via `participant` / `participantAlt` /
-  `ctx.senderNumber` : dans un groupe `ctx.jid` était le groupe, pas la
-  personne (accès premium cassé).
-- Vérifié : 35 envois dans les 3 cas (groupe, participant en LID, privé en LID).
+## 2026-12-04 (52) — session GitHub persistée dans le projet
+- Le serveur efface `/home/ubuntu` à chaque redémarrage : `~/.config/gh` et
+  `~/.git-credentials` disparaissent, d'où les codes device redemandés.
+- Le jeton vit désormais dans le PROJET : `.github-token` (+
+  `.git-credentials`), tous deux dans `.gitignore`, et `scripts/git-auth.sh`
+  remet la session en place (`credential.helper store --file=…` plus
+  `GH_CONFIG_DIR=/tmp/ghconfig` pour `gh`).
+- Après un redémarrage : `bash scripts/git-auth.sh` puis `git push`.
