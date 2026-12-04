@@ -13,13 +13,17 @@
 ┃   API_ORIGIN = https://<ton-service>.up.railway.app
 
 ┃ Si API_ORIGIN est absent, mal saisi ou injoignable, le relais réessaie
-┃ automatiquement sur l'adresse Railway connue (DEFAULT_ORIGIN). Le site
-┃ continue donc de fonctionner même après un changement de réglage.
+┃ automatiquement sur les adresses Railway connues (RAILWAY_ORIGINS). Le site
+┃ continue donc de fonctionner même si le service Railway change de domaine.
 ┗━━━━━━━━━━━━━━━┛
 */
 
-// Adresse Railway de secours (celle du service dentsu-mini-bot).
-const DEFAULT_ORIGIN = "https://dentsu-mini-bot-production.up.railway.app";
+// Adresse Railway de secours, la plus récente d'abord.
+// Railway change de domaine quand un service est recréé : l'ancien
+// « dentsu-mini-bot-production » renvoie 404 « Application not found ».
+const DEFAULT_ORIGIN =
+  "https://dentsu-mini-bot-production-b982cc51.up.railway.app";
+const FALLBACK_ORIGINS = ["https://dentsu-mini-bot-production.up.railway.app"];
 
 // En-têtes du client qu'on ne doit PAS transmettre au serveur : ils
 // décriraient la connexion Cloudflare → Railway au lieu de l'utilisateur.
@@ -53,11 +57,23 @@ function normaliseOrigin(value) {
   }
 }
 
+// Origines à essayer, sans doublon, la cible configurée en premier.
+function candidateOrigins(configured) {
+  return [...new Set([configured, DEFAULT_ORIGIN, ...FALLBACK_ORIGINS].filter(Boolean))];
+}
+
 function jsonError(status, code, error, extra = {}) {
   return new Response(JSON.stringify({ code, error, ...extra }), {
     status,
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
+}
+
+// Un service Railway supprimé (ou renommé) répond 404 avec l'en-tête
+// x-railway-fallback. C'est un domaine mort, pas une erreur de l'API du bot :
+// on doit donc essayer l'adresse suivante au lieu de renvoyer ce 404.
+function isDeadRailwayOrigin(upstream) {
+  return upstream.status === 404 && upstream.headers.get("x-railway-fallback") !== null;
 }
 
 async function relay(origin, request, url, hasBody, body) {
@@ -81,6 +97,10 @@ async function relay(origin, request, url, hasBody, body) {
       redirect: "manual",
       signal: controller.signal,
     });
+
+    // Domaine Railway supprimé : on le signale AVANT de recopier la réponse,
+    // car les en-têtes d'erreur Railway ne sont pas transmis au client.
+    if (isDeadRailwayOrigin(upstream)) return null;
 
     const responseHeaders = new Headers();
     for (const name of ["content-type", "content-length", "pragma", "expires"]) {
@@ -109,7 +129,7 @@ export async function onRequest(context) {
   // Diagnostic public : indique la cible réellement utilisée et si elle répond.
   if (url.pathname === "/api/_relay") {
     const configured = normaliseOrigin(env?.API_ORIGIN);
-    const candidates = [configured, DEFAULT_ORIGIN].filter(Boolean);
+    const candidates = candidateOrigins(configured);
     // Valeur brute (URL publique, aucun secret) : aide à repérer une faute
     // de saisie du type « oubli de https:// » ou un espace en trop.
     const raw = String(env?.API_ORIGIN ?? "");
@@ -132,6 +152,7 @@ export async function onRequest(context) {
         apiOriginRaw: raw,
         configured,
         rawLooksValid: !raw || Boolean(normaliseOrigin(raw)),
+        defaultOrigin: DEFAULT_ORIGIN,
         preferred: candidates[0] || null,
         results,
       }),
@@ -144,13 +165,18 @@ export async function onRequest(context) {
   const body = hasBody ? await request.arrayBuffer().catch(() => null) : undefined;
 
   const configured = normaliseOrigin(env?.API_ORIGIN);
-  const preferred = configured || DEFAULT_ORIGIN;
-  const candidates = preferred === DEFAULT_ORIGIN ? [preferred] : [preferred, DEFAULT_ORIGIN];
+  const candidates = candidateOrigins(configured);
 
   const failures = [];
   for (const origin of candidates) {
     try {
-      return await relay(origin, request, url, hasBody, body);
+      const response = await relay(origin, request, url, hasBody, body);
+      if (!response) {
+        // Domaine Railway mort : on passe au suivant.
+        failures.push({ origin, message: "domaine Railway introuvable (404 fallback)" });
+        continue;
+      }
+      return response;
     } catch (error) {
       const message = String(error && error.message ? error.message : error);
       failures.push({ origin, message });
@@ -159,7 +185,7 @@ export async function onRequest(context) {
     }
   }
 
-  // Les deux adresses ont échoué : on explique quoi corriger.
+  // Toutes les adresses ont échoué : on explique quoi corriger.
   const detail = failures.map((item) => `${item.origin} → ${item.message}`).join(" | ");
   return jsonError(
     502,
