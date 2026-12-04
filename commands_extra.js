@@ -35,6 +35,10 @@ function hasFfmpeg() {
   return ffmpegAvailable;
 }
 
+// « clé média absente » : le message cité n'a plus la clé de déchiffrement.
+// On l'explique à l'utilisateur au lieu d'afficher l'erreur brute.
+const MEDIA_KEY_MISSING = /cl[ée] m[ée]dia absente|media ?key|no valid media url/i;
+
 function quotedWAMessage(ctx) {
   // Le message du bot peut être encapsulé (éphémère, etc.) : on déballe
   // avant de chercher le contextInfo de la citation.
@@ -101,7 +105,18 @@ function resolveViewOnceMedia(ctx, quoted) {
   const stateMod = require("./lib/state");
   // Le cache est indexé par identifiant de message : on vérifie aussi la
   // conversation pour ne jamais réutiliser le média d'un autre chat.
-  const cachedRaw = stateMod.getViewOnce(quoted.key?.id);
+  let cachedRaw = stateMod.getViewOnce(quoted.key?.id);
+  // Filet 1 : la citation peut porter une `mediaKey` sans identifiant
+  // exploitable. La clé média est unique par fichier : on retrouve l'entrée.
+  if (!cachedRaw) {
+    const mediaKeys = [content?.imageMessage, content?.videoMessage, content?.audioMessage, content?.documentMessage]
+      .map((m) => m?.mediaKey)
+      .filter(Boolean);
+    for (const key of mediaKeys) {
+      cachedRaw = stateMod.findViewOnceByMediaKey?.(key) || null;
+      if (cachedRaw) break;
+    }
+  }
   // ⚠️ Ne PAS exiger que le JID soit identique : WhatsApp peut citer un
   // message tantôt par le numéro (...@s.whatsapp.net), tantôt par le LID
   // (...@lid). Un même média recevait alors deux identifiants différents et
@@ -111,7 +126,27 @@ function resolveViewOnceMedia(ctx, quoted) {
   const MEDIA_KEYS = ["imageMessage", "videoMessage", "audioMessage", "documentMessage"];
   const quotedKey = MEDIA_KEYS.find((key) => content?.[key]);
   const cachedKey = cached?.type && MEDIA_KEYS.includes(cached.type) ? cached.type : null;
-  const type = quotedKey || cachedKey;
+  let type = quotedKey || cachedKey;
+  // Filet 2 : plus aucun type reconnu (citation très incomplète). On prend la
+  // vue unique la plus récente, tous types confondus : mieux vaut rendre un
+  // média que répondre « clé média absente ».
+  // 1) même chat d'abord (évite de renvoyer le média d'une autre discussion),
+  // 2) sinon n'importe quel chat : mieux vaut rendre le média que échouer.
+  if (!type) {
+    const jid = quoted.key?.remoteJid || ctx.jid;
+    const latest = stateMod.latestMediaOfType?.(null, jid) ||
+      stateMod.latestViewOnceOfType?.() || null;
+    if (latest?.type && latest.media) {
+      return {
+        content,
+        media: { ...latest.media },
+        type: latest.type,
+        cached: latest,
+        cachedMedia: latest.media,
+        cachedId: latest.id,
+      };
+    }
+  }
   if (!type) return { content, media: null, type: null, cached };
   const fromQuote = content?.[type] || {};
   const fromCache = cachedKey === type ? cached.media || {} : {};
@@ -130,7 +165,12 @@ function resolveViewOnceMedia(ctx, quoted) {
   if (fromCache.mediaKey) media.mediaKey = fromCache.mediaKey;
   if (fromCache.mimetype && !media.mimetype) media.mimetype = fromCache.mimetype;
   if (fromCache.fileLength && !media.fileLength) media.fileLength = fromCache.fileLength;
-  return { content, media, type, cached, cachedMedia: fromCache };
+  // `cachedId` : identifiant sous lequel le FICHIER a été enregistré. Quand la
+  // résolution passe par un filet (mediaKey ou dernier média), cet identifiant
+  // diffère de celui du message cité — sans lui, le fichier gardé serait
+  // cherché sous la mauvaise clé.
+  const cachedId = cached?.id || quoted.key?.id;
+  return { content, media, type, cached, cachedMedia: fromCache, cachedId };
 }
 
 /**
@@ -147,7 +187,7 @@ function resolveViewOnceMedia(ctx, quoted) {
  *   3. demande explicite de re-upload au serveur WhatsApp (mediaKey),
  *   4. nouvelle tentative avec l'URL fraîchement obtenue.
  */
-async function requestMediaReupload(ctx, quoted, media, type) {
+async function requestMediaReupload(ctx, quoted, media, type, cachedId) {
   if (!ctx.natsu?.updateMediaMessage) throw new Error("re-upload indisponible");
   if (!media?.mediaKey) throw new Error("clé média absente");
   // `updateMediaMessage` exige un contenu média complet (même sans url) :
@@ -163,7 +203,7 @@ async function requestMediaReupload(ctx, quoted, media, type) {
   }
   // On retient le nouveau chemin pour les prochaines demandes.
   try {
-    require("./lib/state").updateViewOnceMedia(quoted.key?.id, {
+    require("./lib/state").updateViewOnceMedia(cachedId || quoted.key?.id, {
       url: patched.url,
       directPath: patched.directPath,
     });
@@ -171,11 +211,15 @@ async function requestMediaReupload(ctx, quoted, media, type) {
   return { ...media, ...patched };
 }
 
-async function downloadViewOnce(ctx, quoted, media, type) {
+async function downloadViewOnce(ctx, quoted, media, type, cachedId) {
   // 1) Le fichier gardé à la RÉCEPTION : c'est la voie la plus fiable, car
   //    la citation perd souvent `mediaKey` (« clé média absente »).
-  const saved = require("./lib/viewOnceFiles").readViewOnceFile(quoted.key?.id);
-  if (saved?.length) return saved;
+  //    On essaie l'identifiant de l'entrée de cache, puis celui de la citation.
+  const files = require("./lib/viewOnceFiles");
+  for (const id of [cachedId, quoted.key?.id]) {
+    const saved = files.readViewOnceFile(id);
+    if (saved?.length) return saved;
+  }
 
   const { downloadMediaMessage } = require("./lib/baileys").loadBaileysSync();
   const ctxOpts = {
@@ -211,7 +255,7 @@ async function downloadViewOnce(ctx, quoted, media, type) {
     if (!needsReupload || attempt > 0) break;
 
     // Le média existe toujours côté serveur : on le réclame.
-    current = await requestMediaReupload(ctx, quoted, current || media, type);
+    current = await requestMediaReupload(ctx, quoted, current || media, type, cachedId);
     currentTarget = { key: quoted.key, message: { [type]: current } };
     try {
       const buffer = await downloadMediaMessage(currentTarget, "buffer", {}, ctxOpts);
@@ -1394,14 +1438,14 @@ reg(["vv", "viewonce", "vview"], async (ctx) => {
   if (!quoted) return ctx.reply({ text: `❌ Réponds à une photo, vidéo ou audio en vue unique avec *${config.PREFIX}vv*.` });
 
   // Le média d'origine vient du cache (le message cité n'a pas url/directPath).
-  const { type, media, cachedMedia } = resolveViewOnceMedia(ctx, quoted);
+  const { type, media, cachedMedia, cachedId } = resolveViewOnceMedia(ctx, quoted);
   if (!type || !media) {
     return ctx.reply({ text: `❌ ${config.PREFIX}vv fonctionne uniquement sur les photos, vidéos, audios et documents.` });
   }
   try {
     // Accusé immédiat : le téléchargement peut prendre quelques secondes.
     try { await ctx.natsu.sendMessage(ctx.jid, { react: { text: "🔓", key: ctx.m.key } }); } catch {}
-    const buffer = await downloadViewOnce(ctx, quoted, media, type);
+    const buffer = await downloadViewOnce(ctx, quoted, media, type, cachedId);
 
     const isImage = type === "imageMessage";
     const isVideo = type === "videoMessage";
@@ -1442,7 +1486,9 @@ reg(["vv", "viewonce", "vview"], async (ctx) => {
         ? "❌ Je n'ai pas le fichier de cette vue unique.\n\n👉 Renvoie la vue unique et réponds-lui tout de suite : le bot garde le fichier pendant 1 h après réception."
         : expired
           ? "❌ Média introuvable : le fichier vue unique a expiré ou a été supprimé par WhatsApp."
-          : `❌ Erreur vv: ${msg}`,
+          : MEDIA_KEY_MISSING.test(msg)
+            ? "❌ Cette vue unique n'a pas pu être retrouvée (clé média absente).\n\n👉 Réponds à la vue unique *juste après sa réception* : le bot garde le fichier 1 h. Si elle a déjà expiré côté WhatsApp, elle est irrécupérable."
+            : `❌ Erreur vv: ${msg}`,
     });
   }
 }, "DOWNLOAD", "Récupérer un média vue unique");
@@ -1457,7 +1503,7 @@ reg(["vv2", "viewonce2"], async (ctx) => {
   if (!quoted) {
     return ctx.reply({ text: `❌ Réponds à une photo, vidéo ou audio en vue unique avec *${config.PREFIX}vv2*.` });
   }
-  const { type, media } = resolveViewOnceMedia(ctx, quoted);
+  const { type, media, cachedId } = resolveViewOnceMedia(ctx, quoted);
   if (!type || !media) {
     return ctx.reply({ text: `❌ ${config.PREFIX}vv2 fonctionne uniquement sur une photo, vidéo, audio ou document.` });
   }
@@ -1471,7 +1517,7 @@ reg(["vv2", "viewonce2"], async (ctx) => {
   const target = `${selfJid}@s.whatsapp.net`;
 
   try {
-    const buffer = await downloadViewOnce(ctx, quoted, media, type);
+    const buffer = await downloadViewOnce(ctx, quoted, media, type, cachedId);
 
     const isImage = type === "imageMessage";
     const isVideo = type === "videoMessage";
