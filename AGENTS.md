@@ -615,3 +615,15 @@ Note: branche appjet supprimée le 2026-12-02, sha=8907c33. Restauration : git p
   remet la session en place (`credential.helper store --file=…` plus
   `GH_CONFIG_DIR=/tmp/ghconfig` pour `gh`).
 - Après un redémarrage : `bash scripts/git-auth.sh` puis `git push`.
+
+## 2026-12-04 — réactions du menu en 2 s
+- `.menu` / `.help` / `.list` : 📡 → 🩸 → ✅ doivent être posées en 2 s max.
+- Cause du dépassement : chaque `sendMessage` était `await` puis suivi de
+  500 ms, et `ensureMenuHeaderImage` (encodage + upload de la photo) bloquait
+  la boucle d'événements juste avant la 3e réaction.
+- Correctif (`lib/whatsapp.js`, case "menu") : horaire absolu calé sur l'entrée
+  dans `handleCommand` (0 / 450 / 1 900 ms), envois non attendus, aucune
+  préparation d'image concurrente. La photo se prépare dans
+  `sendWaMenuMessage()`, après les réactions.
+- Vérifié : `node test-manual/react-timing-cases.js` (socket lent 700 ms,
+  réactions en échec, 3 menus simultanés) → 3 réactions à ~1 906 ms.

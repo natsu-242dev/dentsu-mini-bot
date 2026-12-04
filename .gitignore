@@ -36,3 +36,7 @@ viewonce/
 test-results/
 # jeton GitHub (jamais poussé : voir scripts/git-auth.sh)
 .github-token
+
+# fichiers internes de l'editeur (jamais pousses)
+.freecode/
+.freecode-source-ready
