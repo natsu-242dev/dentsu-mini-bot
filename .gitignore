@@ -40,3 +40,6 @@ test-results/
 # fichiers internes de l'editeur (jamais pousses)
 .freecode/
 .freecode-source-ready
+
+# client GitHub local (.tools/gh), jamais poussé
+.tools/
